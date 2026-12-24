@@ -11,7 +11,7 @@
 
 配布時は以下の2ファイルを src/ から相対パスを保って収録する。ゲームへの配置は未実施。
 
-`dist/NCPDya-Phase1C-Test.zip` には、この2ファイルと設定・ローカライズの redscript 4本を収録した。RedIMGRetriever本体は任意依存として別途導入できる。
+`dist/NCPDya-Phase1.zip` には、この2ファイルと設定・ローカライズの redscript 4本を収録した。RedIMGRetriever本体は任意依存として別途導入できる。
 
 - [r6/storages/RedscriptConfigFramework/NCPDya.card.json](../src/r6/storages/RedscriptConfigFramework/NCPDya.card.json) は登録 ID と同名。image のみを指定し、説明やカテゴリの固定文言は追加しない。
 - [r6/storages/RedIMGRetriever/mods/NCPDya/thumbnail.png](../src/r6/storages/RedIMGRetriever/mods/NCPDya/thumbnail.png) はローカル参照用。原本を高さ372 px に合わせて幅を四捨五入し、661 × 372 に縮小。透明な 1300 × 372 のキャンバスの (319, 0) に配置し、左右に319、320 px を残す。System.Drawing の HighQualityBicubic と PixelOffsetMode.Half で描画し、32 bit ARGB から PNG 保存した。
@@ -26,7 +26,7 @@
 
 派生 PNG の寸法、左右端の透明度、JSON の参照先と登録 ID、原本の差分を静的に確認。RCF のカード処理では画像の読み込みを始める前に頭文字の表示を作成し、`DVRCF_DocImg.Available()` が true の場合にだけ画像リクエストを登録する。現行の redscript 4本は RedIMGRetriever のスクリプトあり・なしの両方で隔離コンパイルに成功した。
 
-実機では 0.6.2 対応環境でゲームを再起動し、タイトルとポーズの RCF 大型カード一覧でロゴ全体と設定画面への遷移を確認する。同名画像の差し替え後も再起動する。プラグインのない別環境では頭文字表示と設定操作を確認する。どちらの環境でもカード表示は実機検証待ち。
+ユーザーの実機検証では、RCFカードの画像表示と頭文字表示の両方が正常だった。画面ごとの内訳や他バージョンの結果は未報告。再試験時は 0.6.2 対応環境の RCF 大型カード一覧で画像を確認し、プラグインのない環境で頭文字と設定画面への遷移を確認する。同名画像の差し替え後はゲームを再起動する。
 
 ## Phase 8 向け調査のみ
 

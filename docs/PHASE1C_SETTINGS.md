@@ -72,4 +72,4 @@ RCFの `DVRCF_SchemaBuilder.Toggle` と整数モードの `Slider` を使用し�
 
 ## RCF カード
 
-RCFの公式カード定義は `<modId>.card.json` の `image`。ユーザー承認済みの公式PNGから作成済みの派生PNGを使用する。任意プラグインの RedIMGRetriever のスクリプトあり・なしで現行コードの隔離コンパイルに成功した。Phase 1BのZIPはスクリプトのみで、カード表示は実機検証待ち。確認手順と配置先は [ASSETS.md](ASSETS.md) を参照。
+RCFの公式カード定義は `<modId>.card.json` の `image`。ユーザー承認済みの公式PNGから作成済みの派生PNGを使用する。任意プラグインの RedIMGRetriever のスクリプトあり・なしで隔離コンパイルに成功し、カードの画像表示と頭文字表示はユーザーが実機確認した。確認手順と配置先は [ASSETS.md](ASSETS.md) を参照。
