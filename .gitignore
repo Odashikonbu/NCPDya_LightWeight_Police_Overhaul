@@ -1,0 +1,29 @@
+# Local third-party / decompiled game sources (never distribute)
+/references/
+
+# Generated distribution, build and compiler outputs
+/dist/
+/build/
+/out/
+/.cache/
+/tmp/
+*.log
+*.dmp
+*.tmp
+*.bak
+*.cache
+*.reds.cache
+
+# Local environment and editor state
+/.vs/
+/.vscode/
+/.idea/
+/.env
+/.env.local
+/local.paths.*
+/local.config.*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Do not blanket-ignore .reds, JSON project config, or source assets.
