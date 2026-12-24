@@ -23,9 +23,9 @@ CASE = re.compile(r'case\s+n"([^"]+)"\s*:\s*return\s+new\s+(\w+)\s*\(\s*\)\s*;')
 DISPLAY = re.compile(r'''
     (?:
         (?:DVRCF_SchemaBuilder\.New|\.(?:Tab|Group|Section|Tip|Label))\s*\(
-      | \.Toggle\s*\(\s*"[^"]+"\s*,
+      | \.(?:Toggle|Slider|Stepper|Dropdown)\s*\(\s*"(?P<setting_id>[^"]*)"\s*,
       | DVRCF\.Register\s*\(\s*\w+\s*,\s*"[^"]+"\s*,
-    )\s*"([^"]*)"
+    )\s*"(?P<display_key>[^"]*)"
 ''', re.VERBOSE)
 
 
@@ -40,6 +40,7 @@ def check(sources):
     errors = []
     tables = {}
     references = set()
+    setting_ids = set()
     provider = strip_comments(sources.get("Localization/Provider.reds", ""))
     cases = CASE.findall(provider)
     languages = dict(cases)
@@ -57,10 +58,18 @@ def check(sources):
         source = strip_comments(source)
         if not path.startswith("Localization/"):
             references.update(re.findall(r'"(NCPDya-[^"\n]*)"', source))
-            # In this minimal schema these arguments must be literal translation keys.
+            # Validate display strings independently from the persistent IDs.
             for match in DISPLAY.finditer(source):
-                if not KEY.fullmatch(match[1]):
-                    errors.append(f"{path}: invalid display key {match[1]!r}")
+                display_key = match["display_key"]
+                if not KEY.fullmatch(display_key):
+                    errors.append(f"{path}: invalid display key {display_key!r}")
+                setting_id = match["setting_id"]
+                if setting_id is not None:
+                    if not re.fullmatch(r"[a-z][A-Za-z0-9]*", setting_id):
+                        errors.append(f"{path}: invalid setting ID {setting_id!r}")
+                    if setting_id in setting_ids:
+                        errors.append(f"{path}: duplicate setting ID {setting_id!r}")
+                    setting_ids.add(setting_id)
             continue
         if path == "Localization/Provider.reds":
             continue
