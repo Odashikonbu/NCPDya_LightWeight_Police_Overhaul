@@ -1,16 +1,19 @@
 # NCPDya - Lightweight Police Overhaul — Phase 0 調査記録
 
-2026-12-25 ／ 対象 Cyberpunk 2077 PC 2.51 ／ 静的解析のみ。実装・コンパイル・ゲーム起動・インストールは行っていない。基準は [仕様書](SPECIFICATION.md) の確定事項、[設計書](ARCHITECTURE.md) と `AGENTS.md`。以下の「候補」「案」は採用決定を意味しない。
+2026-12-25 ｜ Cyberpunk 2077 PC 2.51 ｜ **調査レビュー待ち。Phase 1 未着手**
 
-[資料・許諾](#sources) ｜ [保存・地区・設定](#core) ｜ [犯罪・通報・再発見](#crime) ｜ [車両互換](#theft) ｜ [精算](#payment) ｜ [撤退](#retreat) ｜ [セーブ・リフト](#qol) ｜ [懸念・不足資料](#risks) ｜ [Phase 1 計画](#plan)
+[仕様書](SPECIFICATION.md) の確定事項を優先し、[設計書](ARCHITECTURE.md) のフェーズ区分と試験 ID、[資料一覧](REFERENCES.md)、[開発規約](../AGENTS.md) に照らした。作業開始時に `docs/RESEARCH.md` は作業ツリーから削除され、`src/`・`tests/`・`dist/` はなかった。Git 履歴の既存調査も参照し、現物で主要経路を再確認した。地区・台帳は Phase 2 以降に扱う。外部コードの実行、ゲームへの配置、コンパイル、実機試験は行っていない。
+
+[版・許諾](#sources) ｜ [Codeware と RCF](#localization) ｜ [台帳・地区](#core) ｜ [犯罪・目撃・再発見](#crime) ｜ [車両](#theft) ｜ [精算](#payment) ｜ [撤退](#retreat) ｜ [セーブ・リフト](#qol) ｜ [リスク](#risks) ｜ [Phase 1 計画](#plan)
 
 ## 1. 結論と証拠の範囲
 
-**Phase 1 は設定・地区判定・セーブ別台帳の最小検証から着手できる。** 最大の検証点は独自システムの登録とセーブ分離、現在地区と事件発生地区が一致する条件の二つ。暴行・撃破と死亡は別に扱う。窃盗は要求の出所を失う経路があり、3本とも導入検出だけで課金できる状態にない。
+**英日パッケージ一組から RCF の設定画面へ翻訳キーを渡す経路を確認した。** 表示の直前に RCF が Codeware を呼ぶ。最初の合否判定は、設定キャッシュのない初回タイトルで NCPDya が一覧に現れ、セーブを一度も読まずに正しい言語で編集できること。メニュー本体の存在、翻訳の登録、個別 MOD の登録は別々に確認する。
 
 | 機能 | 提供資料で確認できた redscript 側の入口 | 実機または追加資料で確認する境界 |
 |---|---|---|
-| 設定・台帳 | RCF provider、地区スタック、`ScriptableSystem` の永続フィールド | 依存版、初回導入・復元順、親地区対応、圏外 |
+| 設定・多言語 | 実現性が高い。英語を先に読み、UI 言語で上書き。RCF が項目を解決 | 初回タイトルの登録順、切替後のキャッシュ、RCF 自身の英語表示 |
+| 地区・台帳 | 地区スタック、`ScriptableSystem` の永続フィールド | セーブ分離、境界をまたぐ犯罪、親地区・管轄 |
 | 犯罪・合法化 | 死亡、攻撃者、反応分類、所属、手配入力 | 間接死、企業戦闘員の確定、他の手配を壊さない抑止 |
 | 通報・再発見 | 刺激受信、視認、遅延コールバック、警察要求 | 殺人と目撃の対応、音のみ、複数頭上UI、星ゼロ時の発火 |
 | 窃盗 | 専用受信処理、MOD別の送信元、条件付きコンパイル例 | 要求の同一性・受理・版の組み合わせ |
@@ -39,23 +42,99 @@
 | GM | `grand-theft-night-city/r6/scripts/MidnightAcquisition/` | `MA_Breach.reds` cdeb5c5ed30e、`MA_Hooks.reds` ea92f7c834d7。Mと配布先が重複、内容が異なる |
 | W | `witness-crimes/r6/scripts/WitnessedCrime/` | 2本。`WitnessedCrime.reds` 30ddce13f478。4行と800行の表記は WitnessedCrime v3.2。仕様書の Witness Crimes に対応する提供物として調査 |
 | N | `ncpd-duty-expansion/r6/scripts/NCPD Duty Expansion/` | 24本の .reds と別階層の設定資料3点。`CrimeSystem/NewDuties.reds` 96d80d06539e、`WebService/NCPDSite.reds` 9e2cebba98a7。`Config.reds:1` は `NCPDExpansion.Config`。版未確認 |
-| C | `codeware/` | Git `930fd552`。`CMakeLists.txt:5` は1.22.5、`README.md:7–16` の互換欄はゲーム2.51・redscript 0.5.32以上・CET 1.39.0以上、導入要件欄はRED4ext 1.32.0以上。互換欄だけからCET必須とはしない |
-| K | `codeware-wiki/` | Git `18bc229`、`Home.md:1` は1.21.0。Cと版が異なるため実装と併読 |
-| X | `equipment-ex/` | Git `f8718ca`。`README.md:10–17` はゲーム2.5、ArchiveXL 1.28.7以上、TweakXL 1.12.1以上、Codeware 1.21.3以上、redscript 0.5.32以上。2.51での動作は未確認。保存設計の参考、NCPDyaの依存には含めない |
+| C | `codeware/` | Git `930fd5521bfb9ba572151d17f2cfa260bc21f3c7`。`CMakeLists.txt:5` は1.22.5、`README.md:7–16` の互換欄はゲーム2.51・redscript 0.5.32以上・CET 1.39.0以上、導入要件欄はRED4ext 1.32.0以上。互換欄だけからCET必須とはしない |
+| K | `codeware-wiki/` | Git `18bc22927d1ccdd6f94b6af16a22ab82d8dd74cd`、`Home.md:1` は1.21.0。Cと版が異なるため実装と併読 |
+| X | `equipment-ex/` | Git `f8718ca0f09181bb203ab0dcf98ad03746652e68`。`README.md:10–17` はゲーム2.5、ArchiveXL 1.28.7以上、TweakXL 1.12.1以上、Codeware 1.21.3以上、redscript 0.5.32以上。2.51での動作は未確認。保存設計の参考、NCPDyaの依存には含めない |
 
 - **R文書**は `redscript-config-framework/r6/storages/RedscriptConfigFramework/RedscriptConfigFramework.docs.txt`、**M文書**は `midnight-acquisition/r6/storages/RedscriptConfigFramework/MidnightAcquisition.docs.txt`。履歴の最終記載と実際の配布版は別途照合する。RとC以外の参考MODは2.51対応を保証する資料が不足。
-- **N文書**は `ncpd-duty-expansion/r6/storages/RedscriptConfigFramework/NCPDDutyExpansion.docs.txt`。138–144行はRCF、154–167行は他MODとの競合報告（NCPDyaへの適用は未確認）。WとNは調査中の追加分まで反映。任意の CyberBane、NCPD Prevention Police Enhancement、併用試験用 Crowd Gangers、Night City Remember は未提供。
-- **再利用条件**　V、R、B、E、S、A、M、G・GM、W、N いずれも提供ツリー内で本体の転載・改変・再配布を許可するライセンス本文を確認できず。R文書399行の MIT 表記は mod_settings、RedLib、RED4ext.SDK に関する記述。RCF全体への許可と解釈しない。著者名・クレジットも許諾の代替にしない。未提供資料は権利情報も未確認。バイナリやアーカイブ内部、外部配布ページの最新条件は対象外。
-- **ライセンス本文あり**　`codeware/LICENSE`（2021 Pavel Siberx）、`equipment-ex/LICENSE`（2022 Pavel Siberx）はMIT。複製・改変・配布等を認め、複製物または実質的部分には著作権表示と許諾文の同梱が必要。再利用時は免責を含む原文を保つ。`codeware/THIRD_PARTY_LICENSES` も別途照合する（例としてTiltedCoreには表示の削除・改変禁止の記載）。別リポジトリKに独自の許諾文は見当たらず、Cの条件を自動適用しない。
-- 調査用の読み取りに限定し、独自に設計する。コード・翻訳・画像・アイコン・音声・DLL・.archive 等は取り込まず、依存は別途導入とする。配布前に各版の配布URL、Permissions、LICENSE、個別許可と必要な表記を記録する。`references/` は配布外。開始時にルートのGit管理・`src/`・`tests/`・`dist/` はなく、既存実装差分なし。
+- **N文書**は `ncpd-duty-expansion/r6/storages/RedscriptConfigFramework/NCPDDutyExpansion.docs.txt`。138–144行はRCF、154–167行は他MODとの競合報告（NCPDyaへの適用は未確認）。任意の CyberBane、NCPD Prevention Police Enhancement、併用試験用 Crowd Gangers、Night City Remember は未提供。
+- Git の4資料はいずれも差分なし。HEAD を指すローカルタグは見つからなかった。RCF の追加照合値は `DVRCF_HubPopup.reds` 99890c6e6f50、`DVRCF_Pregame.reds` ca6321ae9ecd、`DVRCF_SchemaCache.reds` a46da0cc2d91、R文書 c3f79a12c89a。資料一覧の `config-framework/` と `browser-extension-example/` は実際には R と E のディレクトリ名。
+
+### 配布元との照合
+
+Git の origin は [V](https://codeberg.org/flibdev/cyberpunk)・[C](https://github.com/psiberx/cp2077-codeware)・[K](https://github.com/psiberx/cp2077-codeware/wiki#localization)・[X](https://github.com/psiberx/cp2077-equipment-ex)。以下は同日参照した Nexus の公開記載。検索インデックスの抜粋を含み、取得時期により版が異なる。リンクは照合先であり、手元の展開済みファイルの由来や最小対応版を保証しない。
+
+| 資料 | 公開記載とローカル資料の関係 |
+|---|---|
+| [R・Redscript Configuration Framework](https://www.nexusmods.com/cyberpunk2077/mods/30726) | 3.4.3 は同梱履歴と一致。2.51 では下記の依存で試験する。API マーカーの数字だけで配布版を判定しない |
+| [B・Browser Extension](https://www.nexusmods.com/cyberpunk2077/mods/10038?source_placement=requirements)・[E・Optional files](https://www.nexusmods.com/cyberpunk2077/mods/10038?tab=files) | 公開 0.9.7。redscript、RED4ext、Codeware。Mod Settings は任意。サンプルの対応版・素材許諾は要照合 |
+| [W・Witnessed Crime](https://www.nexusmods.com/cyberpunk2077/mods/39916) | 公開表示 3.1.0 と提供ソースの v3.2 表記に差。redscript、Codeware、CET はログ閲覧用の任意要素。`W/Localization.reds:1–7,409` に Codeware 派生実例 |
+| [N・NCPD Duty Expansion](https://www.nexusmods.com/cyberpunk2077/mods/21547?tab=description) | 公開表示に 1.11-fix1 と [1.9](https://www.nexusmods.com/cyberpunk2077/mods/21547) が混在。提供版は `DebugFunc.reds:4–6`、`WebService/NCPDSite.reds:6–11`、`PhoneService/Setup.reds:4` に RCF、Codeware、BrowserExtension、NightlyNow.Holo 参照。全依存版は未固定 |
+| [S・Save On Heat](https://www.nexusmods.com/cyberpunk2077/mods/41935) | 公開 1。redscript、N は推奨扱い |
+| [A・Anti-Theft Measures](https://www.nexusmods.com/cyberpunk2077/mods/27229) | 公開 2.3.3。ArchiveXL、Codeware、NightlyNow Core、RED4ext、redscript、TweakXL。AudioXL と Mod Settings は任意 |
+| [M・Midnight Acquisition](https://www.nexusmods.com/cyberpunk2077/mods/28509?source_placement=requirements) | 2.3.2。M文書と整合。A 単体との連携は任意。依存の詳細は 4.2 節 |
+| [G・Grand Theft Night City](https://www.nexusmods.com/cyberpunk2077/mods/27809) | 公開 1.8.1。redscript、Codeware、A、Claim Vehicles / M と依存先より後の読み込みを記載。提供 GM は M 向けの差し替えを含む。旧構成との互換は仮定しない |
+
+- 上記 Nexus 8 本の Permissions 欄では他サイトへの再アップロード不可、改変・素材利用には事前許可が必要との表示を確認した。対象ファイルの版、追加条件、作者からの個別許諾は未確認。独自実装と依存先の別途導入を前提とする。E も独立した利用許諾を確認できない。
+- **再利用条件**　V、R、B、E、S、A、M、G・GM、W、N いずれも提供ツリー内で本体の転載・改変・再配布を許可するライセンス本文を確認できず。R文書399行の MIT 表記は mod_settings、RedLib、RED4ext.SDK に関する記述。RCF全体への許可と解釈しない。著者名・クレジットも許諾の代替にしない。未提供資料は権利情報も未確認。バイナリやアーカイブ内部は未調査。
+- **ライセンス本文あり**　`codeware/LICENSE`（2021 Pavel Siberx）、`equipment-ex/LICENSE`（2022 Pavel Siberx）はMIT。複製・改変・配布等を認め、複製物または実質的部分には著作権表示と許諾文の同梱が必要。再利用時は免責を含む原文を保つ。`codeware/THIRD_PARTY_LICENSES` も別途照合する。別リポジトリKに独自の許諾文は見当たらず、Cの条件を自動適用しない。
+- 調査用の読み取りに限定し、独自に設計する。コード・翻訳・画像・アイコン・音声・DLL・.archive 等は取り込まず、依存は別途導入とする。配布前に各版の配布URL、Permissions、LICENSE、個別許可と必要な表記を記録する。`references/` は配布外。
 
 以降、**P** = `V/core/systems/preventionSystem.swift`（`PreventionSystem`）、**O** = `V/orphans.swift`、**D** = `V/core/systems/prevention/districtManager.swift`、**SP** = `V/cyberpunk/puppet/scriptedPuppet.swift`、**RC** = `V/core/components/scriptComponents/reactionComponent.swift`（`ReactionManagerComponent`）。
 
+<a id="localization"></a>
+
+## 2. 設定・多言語対応（Phase 1）と台帳・地区（Phase 2）
+
+### 2.1 Codeware による翻訳の定義と登録
+
+以下の `L/` は `C/scripts/Localization/`。Codeware の `Codeware.Localization` にある2基底クラスと、RCF の `RedscriptConfigFramework.DVRCF_Provider` は別の役割を持つ。
+
+| 順序・用途 | 確認した定義と動作 |
+|---|---|
+| 言語別の供給 | `L/Module/ModLocalizationProvider.reds:19–51` の `ModLocalizationProvider extends ScriptableSystem`。`GetPackage(language: CName) -> ref<ModLocalizationPackage>` と `GetFallback() -> CName` を派生先で定義。`K/Home.md:861–918` の未対応言語は null。`C/src/Red/Shared/Localization.hpp:13,19,114` と `R/translations/Provider.reds:7–34` が **英語 en-us、日本語 jp-jp** で一致。NCPDya は未対応なら null、基準は en-us とする案 |
+| 文字列の定義 | `L/Module/ModLocalizationPackage.reds:26–86` の `GetEntries(type: EntryType)` が Interface の初回にマップを生成して `protected func DefineTexts()` を呼ぶ。`Text(key: String, value: String)` で登録。性別別の3引数版もある。`L/Data/LocalizationEntry.reds:18–20` は TDBID 由来のキーで照合。同一キーの二重定義はビルド前に検出する |
+| ゲーム標準の文字列 | `C/src/App/Localization/LocalizationService.cpp:4–105` が同期・非同期ロードを捕捉。リソースから言語を決め、非抽象の派生型を列挙・生成 → `GetOnScreenEntries(language: CName, out nativeEntries: array<localizationPersistenceOnScreenEntry>)` → 32/64 bit のキーで追加・上書き。`L/Module/ModLocalizationProvider.reds:35–67` は基準→対象の順。セッション側の OnAttach 済みインスタンスやプレイヤーを必要としない構造。パッケージ生成を設定や台帳に依存させない |
+| セッションの登録 | 同 Provider 22–25行の `OnAttach()` が `RegisterProviderRequest.Create(this)` をコンテナに送る。`L/Requests/RegisterProviderRequest.reds:7–19`、`L/LocalizationSystem.reds:36–65,238–246` で `OnRegisterProviderRequest` → `RegisterProvider(provider: ref<ModLocalizationProvider>)` → `MergeTranslations`。登録先は配列に追加するため二重に手動登録しない |
+| UI 言語とキャッシュ | `L/LocalizationSystem.reds:95–118,132–196,222–232` は `/language` の `OnScreen` をインターフェース用に取得。`Subtitles` と `VoiceOver` は別。`GetInterfaceLanguage() -> CName` で照合可能。言語変更時はマップを再構築し、後着の Provider は既存の言語にマージ |
+| 英語へのフォールバック | `FillTranslationData` は基準言語と異なる場合に英語を先に投入し、対象言語で同じキーを更新。パッケージが null またはキー欠落なら英語が残る。空文字の定義は欠落と同じ扱いを保証しない。両言語で未定義なら `GetText(key: String) -> String` は `GetLocalizedText` を試し、空なら入力キーを返す（198–216行）。キーが見える余地があるため英語の完全性が必須 |
+| 変更通知 | `L/Watchers/LanguageSettingsWatcher.reds:14–23` は設定確定時に `UpdateLocaleRequest` を送信。`L/LocalizationSystem.reds:62–65,79–118` は `UpdateLocale` 内で `OnLocaleChange()` を通知してから `UpdateTranslations`。通知の中で新しい訳が取得できる前提を置かない。字幕・音声だけの変更も通知対象。独自監視を設けず次の表示時に解決 |
+
+`K/Home.md:833–859` と `O:20556,24439` に `GetLocalizedText(const textKey: script_ref<String>) -> String`、`GetLocalizedTextByKey(hashKey: CName) -> String`。`X/README.md:148–153`、`X/scripts/Localization/LocalizationProvider.reds:9–45`、`X/scripts/Localization/Packages/English.reds:4–8`、`X/scripts/UI/OutfitManager.reds:98` でファイル分割からキー利用まで追える。X の対応表には日本語がないため言語コードは C と R を採用。ゲーム標準の登録と `LocalizationSystem.GetInstance(game: GameInstance) -> ref<LocalizationSystem>` の利用可能時刻が一致するかは実機で比較する。
+
+### 2.2 Redscript Config Framework（RCF）の設定の登録、反映、保存
+
+- **依存**　R文書358–379行。3.3.0で2.51対応の記載。提供文書の要件は redscript、Codeware、RedFunctions 0.24.0以上、Input Loader、RED4ext。Mod Settings、Native Settings UI＋CET、RedLogger、RedIMGRetriever は任意。361行によれば同梱 RedRCFInput.dll は旧版置換用の空のプレースホルダー。`bin/x64/plugins/cyber_engine_tweaks/mods/RCFNativeSettings/init.lua` は任意連携。利用側の独自ネイティブ実装は不要と見込む。
+- **定義**　R文書232–329行、`R/DVRCF_Provider.reds:9–63`、`R/DVRCF_Schema.reds:61–159,342`。`RedscriptConfigFramework` の `DVRCF_Provider` 派生で `BuildSchema() -> ref<DVRCF_Schema>` を定義。`DVRCF_SchemaBuilder.New(title: String)` → `Tab` / `Section` → `Toggle(key: String, label: String)` や `Slider(key: String, label: String, minValue: Float, maxValue: Float, stepValue: Float, isInt: Bool)` → `Build()`。整数は isInt を真にし、`GetInt(key: String) -> Int32` / `SetInt(key: String, value: Int32) -> Void`、真偽値は `GetBool` / `SetBool` に対応。Float・String用の対もある。表示ラベルと固定キーを分離する。
+- **登録**　`M/MA_Config.reds:14–35`、`M/MA_DVRCF.reds:6–85` に利用例。OnAttach → provider 初期化 → `DVRCF_Store.RestoreInto` で先読み → `GameInstance.GetCallbackSystem().RegisterCallback(n"Session/Ready", …)` → `OnSessionReady(event: ref<GameSessionEvent>) -> Void`。R文書302–315行はセッション準備時に一度の登録を指示。早期参照不要なら先読みを省き、登録完了まで書き込みを許可しない案。MA例の `CallbackLifetime.Forever` を無条件に踏襲せず、再ロードでの多重購読を検証する。
+- **反映**　`R/DVRCF_Registry.reds:28–48,101–122` の `DVRCF.Register(gi: GameInstance, modId: String, displayName: String, description: String, provider: ref<DVRCF_Provider>) -> Void` → `RegisterMod`（同一IDは更新）→ `DVRCF_Store.Sync` → `OnSettingsRestored`（provider既定は `OnSave` 呼出し）。登録ID案は `NCPDya`。`R/DVRCF_Store.reds:7–40,118–155,244,335–387` はスキーマを再構築し得る。復元時にも setter が呼ばれるため、setterで値域を再検査し、UI構築や設定復元で台帳を変更しない。
+- **保存**　`ModStorage.Open("RedscriptConfigFramework")` にMOD単位の `<modId>.json` 等。`R/DVRCF_HubPopup.reds:685–698,7641,8058` の `PersistActive` と setter、`R/DVRCF_Registry.reds:136–169` の `DVRCF.SetBool/SetInt` → `PersistFrom` を区別。プログラムからの変更は直後に保存処理を呼ぶ。残高・事件・NPC情報は入れない。
+- **フック**　`R/DVRCF_Hub.reds:339–346` は `PlayerPuppet.OnGameAttached() -> Bool` の元処理後に入力を登録。`R/DVRCF_Pregame.reds:295–410` は SingleplayerMenuGameController、PauseMenuGameController、DeathMenuGameController の `PopulateMenuItemList() -> Void`、`gameuiMenuItemListGameController.AddMenuItem` の2オーバーロード、`MenuScenario_SingleplayerMenu.OnEnterScenario/OnLeaveScenario` をラップし設定メニューの挿入・表示を管理する。NCPDya 独自のメニュー項目は追加しない。
+
+`R/DVRCF_Store.reds:118–155,251–279,354–378` では既定値を捕捉し、保存済みなら値を復元、不足キーを補い、初回なら現在値を書き出す。構造変化に応じ最大4回の同期があり得る。`R/DVRCF_HubPopup.reds:659–697,2919–2936,4919,7638–7646,8053–8067,9205` は画面離脱、取消、選択、切替、数値変更の経路。`R/DVRCF_Presets.reds:114–117` にも `OnSave()` 呼び出しがある。`R/DVRCF_Provider.reds:35–57` の `RebuildAfter(key: String) -> Bool` は再構築用。**値の変更は型別 setter で受ける。** `OnSave()` をユーザー操作一回だけの通知と扱わない。設定の復元や取消でも安全な処理にし、登録失敗時に未復元の既定値で保存を試みない。独自の変更イベント配信 API は未確認。
+
+`R/DVRCF_Registry.reds:124–147` の `DVRCF.GetBool(gi: GameInstance, modId: String, key: String) -> Bool` と同じ引数の `GetInt` は Provider 未登録時に false / 0 を返す。この値だけでは設定を無効にしたのか登録に失敗したのか判別できない。レジストリと登録エントリを先に確認し、未準備ならバニラに委ねる。整数スライダーの操作は Float から丸めて `SetInt` に渡る（HubPopup 9199–9207行）。最大値、刻み、手入力、保存値からの復元は別々に検証する。
+
+### 2.3 翻訳キーを渡す場所
+
+1. `R/DVRCF_OptionsProvider.reds:21–36` は自身の設定を未解決キーで組み立てる。`R/DVRCF_Schema.reds:67–185,259–296,328–345` の `Tab(name: String)`、`Section(name: String)`、行ラベル、`Tip(text: String)`、`Dropdown(key: String, label: String, options: array<String>)` 等の表示値に `NCPDya-` キーを渡す。設定 ID・値・選択肢の順序は全言語で固定。`N/RCFProvider.reds:22–54` は構築時に解決する別例だが、解決済みの文がキャッシュに残り得る。 `R/DVRCF_HubPopup.reds:6681–6689,6809` では Toggle、Slider、Stepper、Dropdown 等がツールチップ対象で、解決済み文字列を表示する。
+2. `R/DVRCF_HubPopup.reds:1253–1276,1471–1479,3176–3218` の `GoToConfig(modId: String)` → `BuildSchema()` → `CaptureSnapshot` → `LocalizeSchema(schema: ref<DVRCF_Schema>)` → `Loc(s: String) -> String` → `LocalizationSystem.GetInstance(this.m_gi).GetText(s)`。タブ名、セクション名、行の label・tooltip・caption・caption2・options 各要素を**その場で書き換える**。後二つの関数は RCF 内部の private。NCPDya が呼び出す必要はない。毎回新しいスキーマを返す。システム不在・空結果では元文字列が返る。
+3. 同 1276,3146,3972行で `entry.displayName` も解決。`schema.title` や登録時の `description` に一律の解決処理は確認できない。説明は `Tip`、必要なら `Label(text: String)` にも載せる。`R/DVRCF_Cards.reds:26–48` で読む任意のカード説明は HubPopup 4111–4113行で直接 `SetText`。Phase 1 はカードを作らず、表示される登録説明があれば同一パッケージからの解決と更新時点を検証。英語検索は `R/DVRCF_SearchText.reds:21–37,80–125` で Provider を別途参照する。
+4. **RCF 共通 UI の制約**。`R/translations/Japanese.reds:1,9–13,43–44,56,71` は英語からの自動補完。`English.reds` と `Japanese.reds` の単一行 `this.Text` をキーで突合すると英251件、日本語ファイル199件、同値197件、英語のみ52件。日本語ファイルに仮名・漢字を含む定義は0件。共通トグルは HubPopup 6910–6913行で `DVRCF.on/off` を使用する。日本語 UI でも共通操作が英語の可能性がある。NCPDya のカテゴリ・項目・説明・独自選択肢と切り分け、外部キーを上書きしない。
+
+### 2.4 タイトルとゲーム内で異なる点
+
+| 場面 | 根拠と判定 |
+|---|---|
+| タイトル | `R/DVRCF_Pregame.reds:266–269,295–310,382–402` はメニュー名を `GetLocalizedTextByKey` で取得。`MenuScenario_SingleplayerMenu.OnSwitchToRCFSettings` → `DVRCF_Pregame.OpenDeferred` → `RegisterProviders` → 設定に応じて即時または遅延表示。76–116,124–156行では既存連携とログを登録し、`IsPreGame()` 時に `DVRCF_SchemaCache.RegisterCached(gi)`。独自 redscript 設定 Provider をここで全列挙する処理は確認できない |
+| 初回と再起動 | `R/DVRCF_SchemaCache.reds:14–78,97–196,199–230,274–315`。登録後に `<modId>.cached.json` へ保存。writer があれば初回予約は3秒後。タブ・節・ラベル・tooltip・選択肢は保存対象、caption 系は同じ再現を確認できない。タイトルでは既存エントリがなければ有効なキャッシュから `DVRCF_CachedProvider` を登録し値を復元。ファイルがない初回はこの経路だけでは表示できない |
+| 言語変更 | `R/DVRCF_JsonProvider.reds:17–40,82–113,158–160` の `BuildSchema` は保持済みの同一オブジェクトを返す。キャッシュ経由で一度翻訳された表示を再度翻訳できるかは別試験。画面再表示、タイトル復帰、完全再起動を区別する |
+| ゲーム内 | `R/DVRCF_Pregame.reds:312–343` のポーズメニュー → `R/DVRCF_Hub.reds:194–211 OpenLauncher()` → `DVRCF_HubPopup.ShowPicker`。`Session/Ready` で本物の設定 Provider を登録する利用例がある。`DVRCF.Register` は同 ID のキャッシュ登録を更新し `fromCache` を解除する。タイトルで編集した値を再読込できるか確認 |
+
+**ロード後の確認時点**。提供版の `R/DVRCF_InputBridge.reds:90–113,152–158` はゲーム中の Ready から20秒後に `DVRCF_HotkeyPush.OnSweep` を予約する。`R/DVRCF_SchemaCache.reds:232–258` はキャッシュ由来のままの登録を外し、残った実登録の一覧にないキャッシュを整理する。タイトルで一覧に出ても、ゲーム内で実登録されなければ消える可能性がある。RCF 自身に管理を任せ、NCPDya に同じタイマーやファイル操作を追加しない。
+
+**初回表示の検証案**。`K/Home.md:85–89` と `C/src/App/Callback/Controllers/GameSessionController.hpp:15–22` に `Session/Start`（スクリプトシステム初期化後）、`C/src/App/Callback/CallbackSystem.cpp:42–49,113–128` にゲーム準備・復元時の配送がある。タイトルでの発火、RCF・ストレージ・翻訳との順序は未証明。まず無キャッシュで `Session/Start` と `Session/Ready` の配送と `GameInstance.GetSystemRequestsHandler().IsPreGame()`、`DVRCF_Registry.Get(gi)`、`GetEntry(modId: String)` を観測。Ready が間に合えば R 文書の方法を優先。間に合わない場合に限りタイトルの Start 時に同じ公開登録を一度行えるかを試す。プレイ側の Ready 登録を妨げないよう、登録済み判定は現在のレジストリと Provider で行う。
+
+Start でも早すぎる場合の調査候補は `V/cyberpunk/UI/fullscreen/pregame/preGameScenarios.swift:228–233` の `MenuScenario_SingleplayerMenu.OnEnterScenario(prevScenario: CName, userData: ref<IScriptable>) -> Bool`。R も同一箇所をラップするため、互換性とタイミングを実証できるまで採用しない。初回表示を省略する仕様変更、手書きキャッシュの配布、定期リトライは行わない。
+
+### 2.5 通知と動的文字列
+
+- `O:28915,55581` の `StrReplace` / `StrReplaceAll` は str・match・with が `script_ref<String>`、戻り値は String。`R/DVRCF_HubPopup.reds:1815–1817` にテンプレート解決後の `{0}`、`{1}` 置換例。地区と金額を固定番号で表し、訳ごとに順序を入れ替える案。繰り返しは `StrReplaceAll` で試し、キー単位で番号と出現数を比較する。Codeware が自動補間する前提は置かない。
+- `M/MA_Breach.reds:81–95,135–137` は解決済みの String を `SimpleScreenMessage.message` に設定し `UI_Notifications.WarningMessage` に `SetVariant`。`V/cyberpunk/player/player.swift:5738–5747` の private 実例と `V/cyberpunk/UI/hud/warningMessage.swift:48–87` の `WarningMessageGameController.OnWarningMessageUpdate(value: Variant)` → `UpdateWidgets` → `inkTextRef.SetText` で照合。通知を追加する場合は既存の警告との競合を確認する。精算結果はページ内表示を優先（5節）。
+
 <a id="core"></a>
 
-## 2. Phase 1 の根拠
-
-### 2.1 セーブ単位の状態
+### 2.6 セーブ単位の状態（Phase 2）
 
 | 定義・用例 | 確認した内容 |
 |---|---|
@@ -82,7 +161,7 @@
 
 `C/src/App/Callback/CallbackSystem.cpp:140–174,214` の `RegisterCallback/UnregisterCallback` と `C/scripts/Callback/CallbackLifetime.reds:1–4`、`C/scripts/Callback/CallbackSystemHandler.reds:6–9 SetLifetime` は Session / Forever を区別する。`ScriptableSystem` 内からセッション寿命で一度登録する案を優先し、イベント重複・ゲーム内再ロードでの破棄を試験する。C++のフック名を直接redscriptから呼ぶ想定は置かない。
 
-### 2.2 地区判定
+### 2.7 地区判定（Phase 2）
 
 1. `P:3052–3064 OnDistrictAreaEntered(request: ref<DistrictEnteredEvent>) -> Void` → `D:111–159 DistrictManager.Update(evt: ref<DistrictEnteredEvent>)` → `ManageDistrictStack`。`entered` により `PushDistrict` / `PopDistrict` を実行し、`Refresh` → `NotifySystem`。Pushで `PlayerEnteredNewDistrictEvent` に銃声・爆発の範囲を渡す。この通知を地区IDそのものと扱わない。
 2. `P:403 GetCurrentDistrict() -> wref<District>` → `D:188–194` のスタック末尾。空なら null。`D:10–18` の `GetDistrictID() -> TweakDBID`、`GetDistrictRecord() -> ref<District_Record>`、`GetPresetID() -> TweakDBID` を区別。`D:160–185` の地図用表示名は保存キーにしない。
@@ -96,20 +175,13 @@
 
 列挙子の存在までは確定。全サブ地区の実レコード、親子関係、DLC境界、管轄は未確定。案は自身から親へ順に辿り、循環・未定義・過深を検出して未解決で返す。除外候補の地域を先に認識し、親へ誤合算しない。現在地区はプレイヤーのスタックで、遠隔攻撃の被害地点を座標から引くAPIは未確認。事件開始時に原地区を固定し、遅延後に現在地で上書きしない。境界越しの帰属規則が決まるまで推測で記帳しない。
 
-`C/src/App/World/DistrictResolver.hpp:5–70 GetDistrict/GetArea` と `C/src/App/Quest/QuestPhaseRegistry.cpp:276–277` はクエスト活動名の同一キーを小地区と広域に対応させる。照合用の例は Kabuki→Watson、JapanTown→Westbrook、CorpoPlaza→CityCenter、Glen→Heywood、Arroyo→SantoDomingo、Coastview→Pacifica。座標を受け取る公開APIではなく、Dogtownの対応もこの表では確認できない。Phase 1の境界試験サンプルとして使い、地名文字列による本番判定はしない。
+`C/src/App/World/DistrictResolver.hpp:5–70 GetDistrict/GetArea` と `C/src/App/Quest/QuestPhaseRegistry.cpp:276–277` はクエスト活動名の同一キーを小地区と広域に対応させる。照合用の例は Kabuki→Watson、JapanTown→Westbrook、CorpoPlaza→CityCenter、Glen→Heywood、Arroyo→SantoDomingo、Coastview→Pacifica。座標を受け取る公開APIではなく、Dogtownの対応もこの表では確認できない。Phase 2の境界試験サンプルとして使い、地名文字列による本番判定はしない。
 
-### 2.3 Redscript Config Framework（RCF）
-
-- **依存**　R文書358–379行。3.3.0で2.51対応の記載。提供文書の要件は redscript、Codeware、RedFunctions 0.24.0以上、Input Loader、RED4ext。Mod Settings、Native Settings UI＋CET、RedLogger、RedIMGRetriever は任意。361行によれば同梱 RedRCFInput.dll は旧版置換用の空のプレースホルダー。`bin/x64/plugins/cyber_engine_tweaks/mods/RCFNativeSettings/init.lua` は任意連携。利用側の独自ネイティブ実装は不要と見込む。
-- **定義**　R文書232–329行、`R/DVRCF_Provider.reds:9–63`、`R/DVRCF_Schema.reds:61–159,342`。`RedscriptConfigFramework` の `DVRCF_Provider` 派生で `BuildSchema() -> ref<DVRCF_Schema>` を定義。`DVRCF_SchemaBuilder.New(title: String)` → `Tab` / `Section` → `Toggle(key: String, label: String)` や `Slider(key: String, label: String, minValue: Float, maxValue: Float, stepValue: Float, isInt: Bool)` → `Build()`。整数は isInt を真にし、`GetInt(key: String) -> Int32` / `SetInt(key: String, value: Int32) -> Void`、真偽値は `GetBool` / `SetBool` に対応。Float・String用の対もある。表示ラベルと固定キーを分離する。
-- **登録**　`M/MA_Config.reds:14–35`、`M/MA_DVRCF.reds:6–85` に利用例。OnAttach → provider 初期化 → `DVRCF_Store.RestoreInto` で先読み → `GameInstance.GetCallbackSystem().RegisterCallback(n"Session/Ready", …)` → `OnSessionReady(event: ref<GameSessionEvent>) -> Void`。R文書302–315行はセッション準備時に一度の登録を指示。早期参照不要なら先読みを省き、登録完了まで書き込みを許可しない案。MA例の `CallbackLifetime.Forever` を無条件に踏襲せず、再ロードでの多重購読を検証する。
-- **反映**　`R/DVRCF_Registry.reds:28–48,101–117` の `DVRCF.Register(gi: GameInstance, modId: String, displayName: String, description: String, provider: ref<DVRCF_Provider>) -> Void` → `RegisterMod`（同一IDは更新）→ `DVRCF_Store.Sync` → `OnSettingsRestored`（provider既定は `OnSave` 呼出し）。登録ID案は `NCPDya`。`R/DVRCF_Store.reds:7–40,118–155,244,335–387` はスキーマを再構築し得る。復元時にも setter が呼ばれるため、setterで値域を再検査し、UI構築や設定復元で台帳を変更しない。
-- **保存**　`ModStorage.Open("RedscriptConfigFramework")` にMOD単位の `<modId>.json` 等。`R/DVRCF_HubPopup.reds:685–698,7641,8058` の `PersistActive` と setter、`R/DVRCF_Registry.reds:136–169` の `DVRCF.SetBool/SetInt` → `PersistFrom` を区別。プログラムからの変更は即保存される。残高・事件・NPC情報は入れない。
-- **フック**　`R/DVRCF_Hub.reds:339–346` は `PlayerPuppet.OnGameAttached() -> Bool` の元処理後に入力を登録。`R/DVRCF_Pregame.reds:295–410` は SingleplayerMenuGameController、PauseMenuGameController、DeathMenuGameController の `PopulateMenuItemList() -> Void`、`gameuiMenuItemListGameController.AddMenuItem` の2オーバーロード、`MenuScenario_SingleplayerMenu.OnEnterScenario/OnLeaveScenario` をラップし設定メニューの挿入・表示を管理する。NCPDyaが同じメニューへ二重にフックする必要はない。
+F01 では試験上限100、地区Aの残高90からBへ移動し、原地区Aに25を要求して実加算10、B不変を確認する。上限以上なら加算せず、それ以外は上限と残高の差を先に求めて桁あふれを防ぐ。上限引下げ時の既存残高、管轄外は未決。F02 では既存セーブへの初回導入、A→B→A、タイトル経由、再起動、ニューゲームで独立性と初期値ゼロを確認する。
 
 <a id="crime"></a>
 
-## 3. 犯罪、目撃、警察
+## 3. 犯罪、目撃、警察（Phase 3–5）
 
 ### 3.1 帰属と手配の順序
 
@@ -178,7 +250,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 <a id="theft"></a>
 
-## 4. 車両窃盗の原因と条件付き互換
+## 4. 車両窃盗の原因と条件付き互換（Phase 6）
 
 ### 4.1 バニラの異なる入口
 
@@ -198,7 +270,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 - `A/Hacking/VehicleHackRegistration.reds:13–90` は `VehicleComponent.OnVehicleFinishedMountingEvent(evt: ref<VehicleFinishedMountingEvent>) -> Bool` をラップ。元処理後、乗車・設定・装備抽選・プレイヤー運転席・`systemEnabled`・`CanBreach` を経てエンジン停止、ブレーキ、`HotwireEngineKillCallback` と `BreachCallback` を予約。バニラ定義は `V/core/components/scriptComponents/vehicleComponent.swift:1572`。
 - `A/Hacking/Breach.reds:26,71–115,117–174,176–232` の `BreachCallback.Call` と解錠経路。`ResolveBreachFailed` から対抗措置、成功後でも設定次第で `A/Hacking/ResilientSystem.reds:17–35 ResilientSystemCallback.Call` が再度対抗措置を実行。`A/CounterMeasure/CounterMeasure.reds:21–78 CounterMeasureSystem.ActivateVehicleCountermeasures(vehicleComponentPS: ref<VehicleComponentPS>) -> Bool` の戻りは警報・タイヤ等を含む論理和。 `A/Hacking/BreachMinigame.reds:39,78–99 BreachMinigameSystem.Start/OnMinigameStateChanged` からも成功・失敗の関数に分岐する。
 - `A/CounterMeasure/NotifyNcpd/NotifyNcpd.reds:10–73 NotifyNcpd(vehicleComponentPS: ref<VehicleComponentPS>) -> Bool` はモジュール関数。`A/Settings/Settings.reds:48–74,386–427` の `SettingsSystem.Get()`、`notifyNcpdEnabled`、経済区分・確率、警察システムを確認。**現在の星が設定値以上なら送信せず true**。低い時に `SetWantedLevel` を作り、プレイヤー位置指定と目標星を入れ `QueueRequest`。戻り値や警報だけで計上しない。
-- ほかの `@wrapMethod` は `A/Hacking/QuickHackInterceptor.reds:9–35 VehicleComponentPS.GetQuickHackActions`（元処理後にセキュリティ条件で無効化）、`A/CounterMeasure/MagnaVolt/MagnaVolt.reds:63–68 PlayerPuppet.OnUnmountingEvent`（降車後解除）、同階層 `MagnaVoltMinimap.reds:16–27 MinimapContainerController.OnPlayerAttach/OnPlayerDetach`（表示更新の開始・停止）。手配の入口ではない。`NightlyNow.Utils` の参照、`A/Sound/Sound.reds:5–6,34–39` の AudioXL 条件分岐、設定側28–46行の Mod Settings 条件分岐を確認。完全な導入要件は未確認。
+- ほかの `@wrapMethod` は `A/Hacking/QuickHackInterceptor.reds:9–35 VehicleComponentPS.GetQuickHackActions`（元処理後にセキュリティ条件で無効化）、`A/CounterMeasure/MagnaVolt/MagnaVolt.reds:63–68 PlayerPuppet.OnUnmountingEvent`（降車後解除）、同階層 `MagnaVoltMinimap.reds:16–27 MinimapContainerController.OnPlayerAttach/OnPlayerDetach`（表示更新の開始・停止）。手配の入口ではない。`NightlyNow.Utils` の参照、`A/Sound/Sound.reds:5–6,34–39` の AudioXL 条件分岐、設定側28–46行の Mod Settings 条件分岐を確認。手元の版と公開要件の一致は未確認。
 
 **Midnight Acquisition（M）**
 
@@ -213,7 +285,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 - `G/GrandTheftNightCity.reds:109–111,368–411 GTE_CheckCallback.Call` は初回5秒、以降2秒間隔で星ゼロを調べる。522–574行は `PlayerPuppet.OnUnmountingEvent(evt: ref<UnmountingEvent>) -> Bool` をラップし辞退・逃走中断を処理。ATMと同じ降車メソッド。NCPDyaはこのポーリングを追加しない。
 - **配布衝突**　MとGMは同じ `r6/scripts/MidnightAcquisition/MA_Hooks.reds` と `MA_Breach.reds` を異なる内容で配布する。G側にMの設定・ミニゲーム一式はない。同名関数の二重コンパイルや上書き順による挙動差を避けるため、最終的に使われるファイルの版・ハッシュ・作者の導入指示を照合する。3本の独立した通知元とは数えない。
 
-### 4.3 成立の判定とアダプター案（Phase 5で検証）
+### 4.3 成立の判定とアダプター案
 
 1. `M/MA_Module.reds:3` は `MidnightAcquisition`、`G/GrandTheftNightCity_Module.reds:1` は `GrandTheftNightCity`、`A/CounterMeasure/NotifyNcpd/NotifyNcpd.reds:1` は `AntiTheftMeasures.CounterMeasure.NotifyNcpd`。`B/ModSettingsConditional.reds:3–12` と `M/MA_Hooks.reds:3–16` に `@if(ModuleExists("…"))` と否定側の実例あり。外部型を含む import・定義・フックすべてを条件内に閉じる案を、対象なしでもコンパイル試験する。条件化できない場合は対象版別の独立パッチ。外部ソースは編集しない。
 2. モジュール存在、互換パッチのロード、実システムの取得・設定ON、原因を識別できる能力を分ける。最後まで検証できた経路だけセッションに登録。MとGMはどちらか一経路。無効・未対応版は外部経由を使わず、独立して証明できるバニラ専用要求のみ候補とする。設定で手配無効の外部処理を再現しない。
@@ -223,7 +295,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 <a id="payment"></a>
 
-## 5. Browser Extension と精算（Phase 7）
+## 5. Browser Extension と精算（Phase 8）
 
 ### 登録と画面操作
 
@@ -231,9 +303,17 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 - `E/customSiteExample.reds:4–33,140–158` に `BrowserExtension.DataStructures/Classes/System` の import、`@addField(BrowserGameController)` と `@wrapMethod(BrowserGameController)` の利用例。`OnInitialize() -> Bool` の元処理後に端末ごとの `BrowserEventsListener` 派生を保持して `Init(logic: ref<BrowserGameController>)` → `super.Init`。`B/BrowserExtension.Classes.reds:8–48` は端末・コントローラーを記憶し、`BrowserExtensionSystem.GetInstance(device).Register(this)` を実行。続いて独自の `m_siteData` を設定。`B/BrowserExtension.DataStructures.reds:6–10 CustomInternetSite` の項目は `address: String`、`shortName: String`、`iconAtlasPath: ResRef`、`iconTexturePart: CName`。
 - `B/browserController.overrides.reds:186–215,265–304` で `OnPageSpawned(widget: ref<inkWidget>, userData: ref<IScriptable>) -> Bool` が有効なホーム時に `OnHomePageSpawned` と `WebPage.FillCustomHomePage` の独自描画を利用。`LoadWebPage(const address: script_ref<String>) -> Void`（221–260）→ `TryLoadCustomWebPage` → `B/BrowserExtension.System.reds:54–78 GetWebPage(address: String, device: wref<GameObject>) -> ref<inkCompoundWidget>`。端末が同じでアドレスが前方一致する最初のリスナーへ委譲。生成できたら旧ページを破棄し Reparent、無効・未処理なら元処理へ戻る。
 - `E/customSiteExample.reds:33–136` の `ExampleSiteListener.GetWebPage(address: String) -> ref<inkCompoundWidget>` は動的パネルと `inkText` を構築。`SetInteractive(true)` → `RegisterToCallback(n"OnRelease", …)` → `OnOneClicked(evt: ref<inkPointerEvent>) -> Bool` 等 → `LoadPageByAddress(address: String)`。自前の地区一覧・残高・操作結果をページ生成と操作時だけ更新できる見込み。`OnUninitialize() -> Bool` で `Uninit` → `super.Uninit` → `Unregister`、参照解放。サンプルは元のBoolを明示返却していないため、実装時は元の戻りを保存する。再表示時の重複登録・古い入力を防ぐ。
-- `B/BrowserExtension.System.reds:80–109`、`B/browserController.overrides.reds:155–162` のホーム判定は無効設定・コーポ序章・EP1終盤を考慮する。`B/ModSettingsConditional.reds:3–12` は Mod Settings の有無に対応。Bの完全な依存・最小版、バニラのジャーナル上のURL実在確認、既存ページに安全に追記するAPIは未確認。サンプルは独立サイト。独自NCPD用アドレス案は既存ジャーナル・他サイトとの衝突を照合してから決め、既存ページを遮断しない。サンプルのアーカイブを転用しない。
+- `B/BrowserExtension.System.reds:80–109`、`B/browserController.overrides.reds:155–162` のホーム判定は無効設定・コーポ序章・EP1終盤を考慮する。`B/ModSettingsConditional.reds:3–12` は Mod Settings の有無に対応。Bの2.51で動く依存版の組合せ、バニラのジャーナル上のURL実在確認、既存ページに安全に追記するAPIは未確認。サンプルは独立サイト。独自NCPD用アドレス案は既存ジャーナル・他サイトとの衝突を照合してから決め、既存ページを遮断しない。サンプルのアーカイブを転用しない。
 
 **Nの実例**　`N/WebService/WebsiteLink.reds:4–10` は既存向けに `NETdir://ncity.ncpd.law`、独自に `NETdir://ncity.ncpd.main` とその `/fine` を定義。`N/WebService/NCPDSite.reds:47–87,140,190–237` は `BrowserGameController.OnInitialize` で `NCPD_RedirectionSiteListener.Init` → `BrowserExtensionSystem.BlockAddress`、`OnUninitialize` で `Uninit`。`BrowserController.LoadWebPage` でサイト離脱時に入力を解除。`B/BrowserExtension.System.reds:34–78` のブロックは一覧に作用し、URL直接遷移の全面禁止までは示さない。Nと同じ前方一致アドレスを登録すると先着リスナーに吸収され得る。既存サイトの扱いは実機とジャーナル定義で確認する。
+
+### 翻訳と動的な残高表示
+
+- 地区名の参照先は `O:18393–18401 District_Record.LocalizedName() -> String`。地図では `V/cyberpunk/UI/fullscreen/map/worldMap.swift:633–650 OnUpdateHoveredDistricts` が `V/cyberpunk/UI/mappins/mappinUtils.swift:6 MappinUtils.GetDistrictRecord(districtType: gamedataDistrict) -> wref<District_Record>` を使い、表示キーを `inkTextRef.SetLocalizedTextString` に渡す。Dogtown は専用キーの分岐がある。地区名を単独表示する場合と、テンプレート内に解決済み名称を挿入する場合を分け、DLC 有無で照合する。
+- `V/core/ui/baseWidgets/textWidget.swift:18–26` の `inkText.SetText(displayText: String, opt textParams: ref<inkTextParams>)`、`SetLocalizedTextString(locKey: String, opt textParams: ref<inkTextParams>)`、`V/core/ui/widgetReference.swift:267–273` の参照型の対応 API を確認。`V/core/ui/textParams.swift:20–24,52–56` には名前付きの `AddLocalizedString` と `AddNumber` がある。Codeware の独自キーでのタグ構文・表示結果は未確認。まず通知と共用できる2.5節の文字列置換を検証する。
+
+- `B/browserController.overrides.reds:481` → `V/cyberpunk/devices/UI/internet/browserController.swift:333–347 WebPage.SetSlot` は shortName を `inkTextRef.SetText` に渡し、別引数のアドレスをリンクに設定。リスナーの初期化時点でサイト短縮名を翻訳し、アドレスは一定にする。端末を開いたまま言語が変わる場合の短縮名更新は要試験。
+- `N/WebService/Text.reds:9–17` と `N/WebService/NCPDSite.reds:615–698` に翻訳と金額・操作文言の描画例。`E/customSiteExample.reds:50–86` の文字列リテラルは表示 API の例に限定する。NCPDya では `GetWebPage` で最新残高と地区名を取得し、2.5節の翻訳テンプレートに値を入れ `inkText.SetText`。操作後も同じ方法で結果・残高・ボタンを更新する。動的に渡した文字列の再翻訳、改行、フォント、桁数、言語変更後の再表示を L03 で確認する。支払失敗を示す文言も英日両方で用意する。
 
 ### 資金の整合性
 
@@ -245,7 +325,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 <a id="retreat"></a>
 
-## 6. 警察撤退（Phase 6）
+## 6. 警察撤退（Phase 7）
 
 - **集計**　`P:339–340 IsChasingPlayer() -> Bool`、`P:375–385 GetHeatStage() -> EPreventionHeatStage / GetStarState() -> EStarState / GetHeatStageAsInt() -> Uint32`、`OnHeatChanged` を追跡の境界に使う案。追跡中かつプレイヤー起因の対象警官の実死亡だけを一度集計する。`OnPreventionUnitDespawnedRequest`（1611）は退場と殺害を区別する証拠にならない。
 - **増援**　`P:2262–2280,2290–2317` の `OnHeatChanged` → `TryStartVehicleRespawn`、`SpawnPipeline` → `TryRequestVehicleSpawnWithStrategy() -> Bool`（1455–1490）→ `SpawnPoliceVehicle`（2550）・`TrySpawnPoliceOnFootFallback`（2319）。`OnResupplyVehicleTicketsRequest`（1407）、`OnSpawnPoliceVehicleRequest`（1418）、`OnSpawnRoadblockRequest`（1423）、`OnPreventionTickRequest` → `CanRequestAVSpawn`（1752–1760,1429）、`TryGetAVSpawnPointsCallback` → `RequestAVSpawnAtPosition`（2434–2469）もある。単一入口の抑止では遅延済み・別経路を取りこぼす。
@@ -255,7 +335,7 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 <a id="qol"></a>
 
-## 7. 手配中のセーブとエレベーター（Phase 8）
+## 7. 手配中のセーブとエレベーター（Phase 9）
 
 - **セーブ**　`P:331–353 PreventionSystem.IsSavingLocked() -> Bool` は `IsChasingPlayer()` を返す。`S/SaveOnHeat.reds:1–21` の `@wrapMethod(PreventionSystem)` は元の結果を先に取得。ロックなし・プレイヤー未取得・`player.IsInCombat()` なら元の値。システム有効、非ロック、星ありでのみ false。他システムのセーブ制限を解除しない局所候補。警察戦闘と通常戦闘の併発時は解除できない可能性がある。同名ラッパーの他理由まで消さないか、同MOD併用と単独で分けて試験する。`P:45,317–329` からロード後の星維持は保証できない。
 - **リフト**　`V/cyberpunk/devices/elevator/liftController.swift:230,282–287 LiftControllerPS.IsPlayerAuthorized() -> Bool` は `PreventionSystem.IsChasingPlayer(game: GameInstance)`（`P:3431`）で false、それ以外は `super.IsPlayerAuthorized()`。同ファイル607–618行の `ActionAuthorizeUser(opt isForced: Bool) -> ref<AuthorizeUser>` は手配時の拒否文言、621–661行の `GetActions` は電源・認証・階の無効状態を扱う。`P:2177–2179` は現在のリフトに `RefreshPlayerAuthorizationEvent` を送る。`V/cyberpunk/devices/elevator/elevatorFloorTerminalController.swift:178–222 ElevatorFloorTerminalControllerPS.GetActions/GetQuickHackActions` も認証を利用。
@@ -282,29 +362,49 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 ### 補足資料の依頼と再調査方法
 
-- **Phase 1の実機検証用**　対象環境の2.51ビルド、redscript とR文書記載の依存版・コンパイルログ、可能なら各地区の `District_Record` と親・プリセットの対応表または実測ログ。提供ツリーにはゲーム実行環境・依存一式・TweakDBの全実データがない。これだけで最小対応版は決めない。
-- **後続機能用**　Wに別配布のゲージUIがある場合はその定義・素材の許諾、Nを含む各参考MODの版・配布URL・ライセンス資料、特にATMとGMの導入条件・対応するMの版。可能なら車両要求の送受信記録、NCPDサイトのジャーナルデータ、撤退用AIツリーも照合する。未入手の資料を既知の実装として扱わない。
-- **再現**　ルートから `git -C references/vanilla log -1 --oneline` と `git -C references/vanilla status --short`、`rg -n 'PreventionVehicleStolenRequest|CrimeWitnessRequestToPreventionSystem|CreateNewPreventionDamageRequest' references/vanilla`、`rg -n -g '*.reds' '@wrapMethod|@replaceMethod|ModuleExists|SetWantedLevel|MA_BringTheHeat|NotifyNcpd' references` で定義・呼出しを再検索できる。ハッシュは `Get-FileHash -Algorithm SHA256` で対象ファイルを個別照合。外部ソースは編集しない。
+- **Phase 1 の検証前**　PC 2.51 のビルドと導入予定の redscript、RED4ext、Codeware、RCF、RedFunctions、Input Loader の正確な版・元アーカイブ名、可能なら現構成のコンパイルログを確認したい。提供ソースから実際のバイナリの一致は判定できない。検証用の隔離環境が必要。コード着手の承認とゲームへの配置許可は分ける。
+- **Phase 2 以降**　全地区の `District_Record`・親・警察プリセットの対応、可能なら境界での実測、車両要求の送受信記録、NCPD サイトのジャーナル定義、撤退用 AI ツリーを依頼する。参考 MOD の元ファイル名・版別配布 URL、特に W の表記差、M と GM の組合せを確認したい。W に頭上ゲージの別配布がある場合はその定義と許諾も要確認。任意資料の不足で Phase 1 を止める必要はない。
+- **再現**　ルートから `git -C references/vanilla log -1 --oneline` と `git -C references/vanilla status --short`、`rg --no-ignore -n 'PreventionVehicleStolenRequest|CrimeWitnessRequestToPreventionSystem|CreateNewPreventionDamageRequest' references/vanilla`、`rg --no-ignore -n -g '*.reds' '@wrapMethod|@replaceMethod|ModuleExists|SetWantedLevel|MA_BringTheHeat|NotifyNcpd' references` で定義・呼出しを再検索できる。ハッシュは `Get-FileHash -Algorithm SHA256` で対象ファイルを個別照合。外部ソースは編集しない。
+- **翻訳の再照合**　`rg --no-ignore -n 'GetOnScreenEntries|FillTranslationData|OnUpdateLocaleRequest|GetTranslationFrom' references/codeware` と `rg --no-ignore -n 'RegisterCached|RegisterProviders|GoToConfig|func LocalizeSchema|func Loc\(|OnSettingsRestored' references/redscript-config-framework`。共通 UI の比較は `R/translations/` の英日ファイルの単一行 `this.Text("キー", "値")` を抽出し、キーと値をそれぞれ完全一致で比較した。
 
 <a id="plan"></a>
 
-## 9. Phase 1 実装計画（未着手・ここで停止）
+## 9. Phase 1 実装計画（承認後）
 
-**範囲**　設定、地区解決、セーブ単位の上限付き残高だけ。以下のファイル名は作成案。犯罪・手配へのフック、車両パッチ、監視、表示・徴収・撤退・QoLはこの段階で導入しない。起動依存はRCFとその実依存に絞る。
+**到達点は、プレイヤー生成前とプレイ中に共通の英日パッケージで設定を編集・復元できること。** ここでは翻訳と設定だけを扱う。地区・台帳、警察や車両へのフック、通知の追加、Browser Extension のサイト、装備・警察系 MOD の互換パッチは後続フェーズに置く。以下は作成案であり、実在する外部 API 名は2節に記載したものに限る。
 
-| 順 | 作成候補・作業 | 完了条件 |
+### 9.1 小さく分けた作業順
+
+配布ソースの起点は `src/r6/scripts/NCPDya/`。名前空間は `NCPDya` で始める。各段階でコンパイル結果と実測結果を別々に記録する。
+
+| 順 | ファイル・作業 | 次へ進む条件 |
 |---|---|---|
-| 1 | `src/r6/scripts/NCPDya/Core/FineLedger.reds` に最小の独自 `ScriptableSystem` と永続整数1項目を試作。完全修飾名または型名取得、Attach・Restored・Ready・BeforeEnd・Detachの順と新規／既存セーブの挙動を検証 | 独自インスタンスが取得でき、保存値を復元し、ニューゲームでゼロ。失敗時は永続化原因を先に解消し、グローバルJSONへ逃がさない |
-| 2 | `Core/Config.reds` にRCF provider。Codewareのセッション寿命でReady時に一度登録。固定ID `NCPDya`、表示名は正式名。地区別上限とデバッグ切替（既定OFF）から始める。上限と金額は非負整数。将来機能のフラグ・個別額は利用フェーズで追加 | セッション一回登録、メニューを開かない再起動でも設定反映。復元・設定変更で残高不変。存在しない任意MODへ参照なし |
-| 3 | `Core/DistrictResolver.reds` に現在地区の取得と、レコードから安定した内部キーへの変換を分離。親探索、未解決・圏外の明示、発生時キーの引渡しを検証 | 主要地区・子地区・境界・空スタック・DLC有無の実測表を作成。未確認キーは書込み不可。移動後も渡された原地区を使用 |
-| 4 | `Core/FineLedger.reds` を確認済みの固定地区へ拡張。照会と上限付き加算を一か所に集約し、実加算額を返す案。外部に任意の上書き操作を公開しない | 負入力・不正地区・未初期化は変更なし。残高が上限以上なら加算ゼロ。ほかは非負の上限から現在額を引き、要求額と残枠の小さい方だけ足す。先に足してから切り詰めることによる桁あふれを防ぐ |
-| 5 | `tests/` に非配布の操作手順と試験専用の加算・照会手段を用意。結果は `docs/` にビルド・依存版・手順・期待値・実測値・ログの有無と共に記録 | 下記ゲート合格。配布ソースから試験入口を除外。未検証は保留のまま明記 |
+| 1 | PC 2.51、redscript 0.5.32+、RED4ext 1.32.0+、Codeware 1.22.5 相当、RCF 3.4.3 相当、RedFunctions 0.24.0+、対応 Input Loader で基準ログを取得。これは検証候補。正確な版を記録する | 許可された隔離環境で依存のみの起動とタイトル・ポーズ双方の RCF 表示に成功。CET、Mod Settings、Browser Extension、参考ゲームプレイ MOD なしでも確認 |
+| 2 | `Localization/Provider.reds`、`Localization/English.reds`、`Localization/Japanese.reds` を UTF-8 で用意。まず正式名、設定カテゴリ、デバッグ切替と説明のキーのみ。ゲーム標準の取得と Codeware の取得を比較 | コンパイルが通り、en-us / jp-jp / 未対応言語で期待値に一致。片方の経路の成功だけでは両方の登録完了としない |
+| 3 | `Core/Config.reds` に設定 Provider と登録担当を用意。固定 modId `NCPDya`、診断ログ既定 OFF の Bool 一つで `BuildSchema` と保存・復元を通す。2.4節の順序を検証し、タイトルとプレイで一回ずつ有効な登録を確保 | キャッシュなし初回タイトルで一覧・編集可能。ゲーム開始後に同じ設定が復元され、ロード・タイトル復帰・画面の開閉で重複しない。初回非表示ならこの段階で原因を記録し、後続機能を追加しない |
+| 4 | `Core/Config.reds` と英日両パッケージで仕様書10節の確定設定を展開。数値は合意した範囲で整数スライダーと setter の両方で検証。設定変更・リセット・復元時の読み出しを一本化 | 表示言語を変えても保存 ID・型・値が不変。設定変更のみでゲーム状態を動かさない。機能未接続の項目を動作済みと表示・配布しない |
+| 5 | `tests/` に非配布のキー検査と操作手順。`docs/LOCALIZATION.md` に UTF-8、English からの追加、Provider 対応表、キーと変数の規則、再コンパイル・完全再起動、欠落診断と RCF 共通 UI の制約を記録 | 下表を実施し、依存版、手順、期待値、実測、未検証項目を記録。試験専用の欠落キー、選択肢、診断を配布用に残さない |
 
-### 受入試験と停止条件
+### 9.2 設定の範囲と未決事項
 
-1. **コンパイル**　許可された隔離環境でPC 2.51＋RCF必須依存だけを起動し基準ログを確保。試作を段階追加し、各段階でコンパイルエラー・重複定義・未解決参照がないことを確認。Browser Extension、任意車両MOD、CETなしでの起動を確認。既存MODの上書きやゲームディレクトリへの無断配置はしない。
-2. **F01**　試験用に上限100、地区Aの残高90、地区Bの残高0を用意。A開始後Bに移動し、元のキーに25を要求すると実加算10、Aは100、Bは0。再加算・ゼロ・負値・不明地区で不変。上限0、最大表現値近傍、上限変更、子地区から同親への移動も試す。この数値は製品の初期値ではない。
-3. **F02**　既存セーブ初回導入とニューゲームでゼロを確認。セーブAで一地区に加算し保存、別のBで異なる値を保存。ゲーム内 A→B→A、タイトル経由、完全再起動、ニューゲームを順に確認。残高は各保存時点に戻り、RCF設定は別管理、毎回の登録は一度、復元前の誤更新なし。
-4. **設定・負荷**　デバッグOFF時の独自ログなし、ON時も必要な診断だけ。設定値の逸脱、登録失敗、ロード連続、メニュー変更、再起動を試す。平常時の独自周期処理なし。誤敵対・星変更・資金移動が起きないことも確認。
+| 分類 | Phase 1 で扱う設定 | 保留 |
+|---|---|---|
+| 罰金 | 地区別罰金上限の整数設定。非負、範囲外は検証してから反映 | 共通上限を各地区に適用するか地区ごとに編集するか、既定値・最大値・刻み・引下げ時の扱い。殺人・窃盗・警官殺害の個別額も暫定。暴行額は設けない |
+| 犯罪と目撃者 | 目撃者通報とギャング・企業戦闘員の合法化を別々に切替 | 初期値、通報時間・ゲージの個別設定、OFF 時の罰金条件 |
+| 警察撤退 | 撤退の切替 | 初期値、星別人数・秒数を設定化するか、閾値比較と再開規則 |
+| QoL | 手配中のセーブとエレベーターを別々に切替 | 各初期値、他の制限との合成は Phase 9 で検証 |
+| デバッグ | 診断ログを切替、既定 OFF | 有効時も登録・復元・失敗の要点だけ。常時ログなし |
 
-**着手時の要決定事項**　主要地区と管轄外の扱い、地区境界をまたぐ犯罪の帰属、上限の設定単位・初期値・範囲、引下げ時の既存残高。引下げ時に既存額を保ち新規加算だけを抑える案は暫定。仕様書の地区案・金額・時間・閾値は未確定のまま扱う。Phase 1のコード、テストファイル、配布物は今回作成していない。
+罰金・再発見の個別切替も仕様書では暫定。独立して停止できる設計を維持し、公開設定の追加範囲と反映時点を決める。製品の数値や既定 ON/OFF を参考 MOD から転記しない。選択肢やプレースホルダーの試験に必要な場合は非配布の試験項目を使う。
+
+### 9.3 受入手順と判定
+
+| ID | 再現手順 | 合格条件 |
+|---|---|---|
+| L01 初回 | 言語ごとに NCPDya の設定・キャッシュが存在しない別の検証プロファイルを用意。起動直後、ロード前に設定を開き、変更して閉じる。ニューゲームと既存セーブでポーズからロード直後と RCF の20秒後の整理処理を経た時点で再確認 | タイトルから一件だけ表示。正式名・カテゴリ・各項目・説明・選択肢に生キー、空欄、文字化け、欠けがない。RCF 共通文言は別記録。保存した値とゲーム内の値が一致 |
+| L02 | 未対応 UI 言語と、テスト専用に日本語1キーだけを省いた構成を別々に再コンパイル・再起動。英語の基準キーも欠けた場合は静的検査で止める | 未対応は英語、日本語の欠落は当該キーだけ英語。字幕・音声だけを変更しても UI の言語が変わらない |
+| L03 予備 | 地区・金額の2変数を英日で逆順にした試験表示を作る。繰り返し、0、桁数の大きな値も確認 | 変数の未置換・誤順序なし。本番の通知・頭上表示・精算ページは各機能の実装時に別途 L03 を行う |
+| L04 | 英→日→英で言語変更を確定し、設定を再度開く。キャッシュ生成前の終了と生成済みの再起動、タイトル復帰、セーブ A→B→A、設定リセット・取消・再起動を比較 | 新しい表示言語と保存値が一致。古い文言が残れば反映時点を特定し、再起動が必要な条件を明記。ログ OFF で独自出力なし。ロードごとに購読や設定欄が増えない |
+| L05 | 全表示キーの参照と英日定義を抽出。プレフィックス、重複・空値、英語必須キー、英日の集合、変数の番号と個数を検査。重複・欠落・変数違いの負例も投入 | 正常系だけ合格。翻訳用 JSON、独自の言語監視、未導入 MOD の参照がない。設定用 JSON には犯罪・残高を保存しない |
+
+**停止点**　現時点で完了したのは提供資料の静的調査。Phase 1 の着手にはユーザーの調査結果確認を待つ。初回タイトルや保存・翻訳の成立を実測できない段階で Phase 1 完了とはしない。
