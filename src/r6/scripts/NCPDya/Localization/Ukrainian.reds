@@ -28,8 +28,6 @@ public class NCPDyaUkrainian extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Встановлює, скільки секунд потрібно свідку для завершення повідомлення.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Легалізувати напади на бандитів і корпоративних бійців");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Виключає напади на членів банд і корпоративних бійців із правил злочинів цього моду.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Інтеграція з модами на викрадення авто");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Використовує підтверджені події розшуку через викрадення з підтримуваних модів.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Дозволити збереження під час розшуку");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Знімає обмеження збереження гри через поліцейське переслідування.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Дозволити ліфти під час розшуку");

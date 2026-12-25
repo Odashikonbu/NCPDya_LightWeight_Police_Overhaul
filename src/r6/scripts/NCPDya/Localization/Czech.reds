@@ -28,8 +28,6 @@ public class NCPDyaCzech extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Nastavuje, kolik sekund svědkovi trvá dokončení hlášení.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Legalizovat útoky na členy gangů a korporátní bojovníky");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Vylučuje útoky na členy gangů a korporátní bojovníky z pravidel zločinu tohoto modu.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Integrace s mody na krádeže vozidel");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Využívá potvrzené události hledanosti spojené s krádeží z podporovaných modů.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Povolit ukládání při hledanosti");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Odstraňuje omezení ukládání způsobené policejním pronásledováním.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Povolit výtahy při hledanosti");

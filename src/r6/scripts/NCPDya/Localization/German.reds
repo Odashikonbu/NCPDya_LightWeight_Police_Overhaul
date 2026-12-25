@@ -28,8 +28,6 @@ public class NCPDyaGerman extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Legt fest, wie viele Sekunden ein Zeuge zum Abschließen einer Meldung braucht.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Angriffe auf Gangmitglieder und Konzernkämpfer legalisieren");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Schließt Angriffe auf Gangmitglieder und Konzernkämpfer von den Verbrechensregeln dieser Mod aus.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Integration mit Fahrzeugdiebstahl-Mods");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Nutzt bestätigte diebstahlbezogene Fahndungsereignisse unterstützter Fahrzeugdiebstahl-Mods.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Speichern bei Fahndung erlauben");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Hebt die durch Polizeiverfolgung verursachte Speichersperre auf.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Aufzüge bei Fahndung erlauben");

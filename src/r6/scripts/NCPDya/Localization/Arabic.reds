@@ -28,8 +28,6 @@ public class NCPDyaArabic extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "تحديد عدد الثواني التي يستغرقها الشاهد لإكمال البلاغ.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "شرعنة الهجمات على أفراد العصابات ومقاتلي الشركات");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "استثناء الهجمات على أفراد العصابات ومقاتلي الشركات من قواعد الجريمة الخاصة بهذا التعديل.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "التكامل مع تعديلات سرقة المركبات");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "استخدام أحداث المطاردة المؤكدة المرتبطة بالسرقة من تعديلات سرقة المركبات المدعومة.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "السماح بالحفظ أثناء المطاردة");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "إزالة قيد الحفظ الناتج عن مطاردة الشرطة.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "السماح بالمصاعد أثناء المطاردة");

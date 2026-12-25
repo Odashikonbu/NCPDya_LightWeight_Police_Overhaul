@@ -4,17 +4,16 @@ import Codeware.Localization.*
 import RedscriptConfigFramework.*
 
 public class NCPDyaConfigProvider extends DVRCF_Provider {
-  private let m_districtFinesEnabled: Bool = false;
+  private let m_districtFinesEnabled: Bool = true;
   private let m_districtFineCap: Int32 = 10000;
   private let m_murderFine: Int32 = 1000;
   private let m_vehicleTheftFine: Int32 = 250;
   private let m_policeKillingFine: Int32 = 1500;
-  private let m_policeRecognitionEnabled: Bool = false;
-  private let m_murderReportsEnabled: Bool = false;
-  private let m_vehicleHijackReportsEnabled: Bool = false;
+  private let m_policeRecognitionEnabled: Bool = true;
+  private let m_murderReportsEnabled: Bool = true;
+  private let m_vehicleHijackReportsEnabled: Bool = true;
   private let m_murderReportSeconds: Int32 = 5;
-  private let m_legalizeCombatantAttacks: Bool = false;
-  private let m_vehicleTheftIntegrationEnabled: Bool = false;
+  private let m_legalizeCombatantAttacks: Bool = true;
   // Retain the legacy keys for config compatibility. They are not in the RCF schema.
   private let m_policeWithdrawalEnabled: Bool = false;
   private let m_withdrawalThreshold1: Int32 = 3;
@@ -23,8 +22,8 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
   private let m_withdrawalThreshold4: Int32 = 15;
   private let m_withdrawalThreshold5: Int32 = 20;
   private let m_withdrawalSeconds: Int32 = 60;
-  private let m_allowSaveWhileWanted: Bool = false;
-  private let m_allowElevatorsWhileWanted: Bool = false;
+  private let m_allowSaveWhileWanted: Bool = true;
+  private let m_allowElevatorsWhileWanted: Bool = true;
   private let m_debugLog: Bool = false;
 
   public func BuildSchema() -> ref<DVRCF_Schema> {
@@ -51,8 +50,6 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
       .Tip("NCPDya-Settings-MurderReportSeconds-Tip")
       .Toggle("legalizeCombatantAttacks", "NCPDya-Settings-LegalizeCombatantAttacks")
       .Tip("NCPDya-Settings-LegalizeCombatantAttacks-Tip")
-      .Toggle("vehicleTheftIntegrationEnabled", "NCPDya-Settings-VehicleTheftIntegrationEnabled")
-      .Tip("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip")
       .Tab("NCPDya-Settings-QualityOfLife")
       .Toggle("allowSaveWhileWanted", "NCPDya-Settings-AllowSaveWhileWanted")
       .Tip("NCPDya-Settings-AllowSaveWhileWanted-Tip")
@@ -76,8 +73,6 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
         return this.m_vehicleHijackReportsEnabled;
       case "legalizeCombatantAttacks":
         return this.m_legalizeCombatantAttacks;
-      case "vehicleTheftIntegrationEnabled":
-        return this.m_vehicleTheftIntegrationEnabled;
       case "policeWithdrawalEnabled":
         return this.m_policeWithdrawalEnabled;
       case "allowSaveWhileWanted":
@@ -113,9 +108,6 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
         break;
       case "legalizeCombatantAttacks":
         this.m_legalizeCombatantAttacks = value;
-        break;
-      case "vehicleTheftIntegrationEnabled":
-        this.m_vehicleTheftIntegrationEnabled = value;
         break;
       case "policeWithdrawalEnabled":
         this.m_policeWithdrawalEnabled = value;

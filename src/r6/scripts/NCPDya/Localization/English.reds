@@ -28,8 +28,6 @@ public class NCPDyaEnglish extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Set how many seconds a witness takes to complete a report.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Legalize Attacks on Gang Members and Corporate Combatants");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Exempt attacks on gang members and corporate combatants from the mod’s crime rules.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Vehicle Theft Mod Integration");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Use confirmed theft-related wanted events from supported vehicle theft mods.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Allow Saving While Wanted");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Remove the saving restriction caused by police pursuit.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Allow Elevators While Wanted");

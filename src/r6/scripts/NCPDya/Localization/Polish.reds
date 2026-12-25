@@ -28,8 +28,6 @@ public class NCPDyaPolish extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Ustawia liczbę sekund potrzebnych świadkowi na ukończenie zgłoszenia.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Legalizacja ataków na członków gangów i bojowników korporacji");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Wyłącza ataki na członków gangów i bojowników korporacji spod zasad przestępstw tego moda.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Integracja z modami na kradzież pojazdów");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Wykorzystuje potwierdzone zdarzenia pościgu za kradzież z obsługiwanych modów.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Zezwalaj na zapis podczas pościgu");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Usuwa blokadę zapisu gry spowodowaną pościgiem policji.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Zezwalaj na windy podczas pościgu");

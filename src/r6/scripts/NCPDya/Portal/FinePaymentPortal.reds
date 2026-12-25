@@ -100,19 +100,26 @@ public class NCPDyaFinePortalListener extends BrowserEventsListener {
       let controller = inkWidgetRef.GetController(this.m_deviceLogicController.m_logicControllerRef) as BrowserController;
       if IsDefined(controller) {
         let content = controller.NCPDyaPortalViewportSize();
-        if content.X > 1.0 && content.Y > 1.0 {
+        // GetWebPage can run before the browser content root has completed layout.
+        // Ignore tiny transient dimensions so they cannot shrink the whole portal.
+        if content.X > 320.0 && content.Y > 200.0 {
           return content;
         }
       }
       let browserRoot = this.m_deviceLogicController.GetRootCompoundWidget();
       if IsDefined(browserRoot) {
         let size = browserRoot.GetSize();
-        if size.X > 1.0 && size.Y > 120.0 {
-          return new Vector2(size.X, size.Y - 100.0);
+        if size.X > 320.0 && size.Y > 300.0 {
+          let contentSize = new Vector2(size.X, size.Y - 100.0);
+          if contentSize.X > 320.0 && contentSize.Y > 200.0 {
+            return contentSize;
+          }
         }
       }
     }
-    return new Vector2(1450.0, 840.0);
+    // Use the design canvas as the safe fallback. A large assumed viewport would
+    // enlarge the page beyond a genuinely small browser surface.
+    return new Vector2(757.0, 542.0);
   }
 
   private func AddLedger(page: ref<inkCanvas>, light: HDRColor, muted: HDRColor) -> Void {

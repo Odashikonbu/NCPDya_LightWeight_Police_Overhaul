@@ -28,8 +28,6 @@ public class NCPDyaKorean extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "목격자가 신고를 완료하는 데 걸리는 시간(초)을 설정합니다.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "갱단원 및 기업 전투원 공격 합법화");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "갱단원과 기업 전투원에 대한 공격을 이 모드의 범죄 규칙에서 제외합니다.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "차량 절도 모드 연동");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "지원되는 차량 절도 모드에서 확인된 절도 관련 수배 이벤트를 사용합니다.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "수배 중 저장 허용");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "경찰 추격으로 인한 저장 제한을 해제합니다.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "수배 중 엘리베이터 허용");

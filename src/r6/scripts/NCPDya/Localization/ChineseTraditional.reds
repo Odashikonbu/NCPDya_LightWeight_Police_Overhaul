@@ -28,8 +28,6 @@ public class NCPDyaChineseTraditional extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "設定目擊者完成報案所需的秒數。");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "合法化攻擊幫派成員與企業戰鬥人員");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "將攻擊幫派成員與企業戰鬥人員排除在本模組的犯罪判定之外。");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "竊車模組整合");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "使用受支援的竊車模組中已確認由竊車觸發的通緝事件。");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "通緝時允許存檔");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "解除警方追捕造成的存檔限制。");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "通緝時允許搭乘電梯");

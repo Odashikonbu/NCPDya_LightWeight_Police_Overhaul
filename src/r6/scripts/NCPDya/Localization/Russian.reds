@@ -28,8 +28,6 @@ public class NCPDyaRussian extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Задаёт количество секунд, необходимое свидетелю для завершения звонка в полицию.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Легализовать нападения на бандитов и бойцов корпораций");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Исключает нападения на членов банд и бойцов корпораций из правил преступлений мода.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Интеграция с модами на угон транспорта");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Использовать подтверждённые события розыска за угон из поддерживаемых модов.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Разрешить сохранение в розыске");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Снимает ограничение на сохранение игры во время полицейской погони.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Разрешить лифты в розыске");

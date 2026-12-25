@@ -28,8 +28,6 @@ public class NCPDyaHungarian extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Beállítja, hány másodperc alatt fejez be egy szemtanú egy bejelentést.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Bandatagok és céges harcosok elleni támadások legalizálása");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Mentesíti a bandatagok és céges harcosok elleni támadásokat a mod bűncselekmény-szabályai alól.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Járműlopás-mod integráció");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Felhasználja a támogatott járműlopás-modok megerősített, lopáshoz kapcsolódó körözési eseményeit.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Mentés engedélyezése körözés alatt");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Feloldja a rendőri üldözés miatti mentési korlátozást.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Liftek engedélyezése körözés alatt");

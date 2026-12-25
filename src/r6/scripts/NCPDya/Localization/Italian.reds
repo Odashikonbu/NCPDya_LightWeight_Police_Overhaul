@@ -28,8 +28,6 @@ public class NCPDyaItalian extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Imposta quanti secondi impiega un testimone per completare una segnalazione.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Legalizza gli attacchi a gang e combattenti corporativi");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Esenta gli attacchi a membri di gang e combattenti corporativi dalle regole sui crimini della mod.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Integrazione con mod di furto veicoli");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Usa gli eventi di ricerca confermati legati al furto provenienti dalle mod supportate.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Consenti il salvataggio se ricercato");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Rimuove la restrizione di salvataggio causata dall'inseguimento della polizia.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Consenti gli ascensori se ricercato");

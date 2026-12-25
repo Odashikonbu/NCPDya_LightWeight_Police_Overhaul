@@ -28,8 +28,6 @@ public class NCPDyaJapanese extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "目撃者が通報を完了するまでの秒数を設定します。");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "ギャング・企業戦闘員への攻撃を合法化");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "ギャングと企業戦闘員への攻撃を、このMODの犯罪判定から除外します。");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "車両窃盗MODとの連携");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "対応MODで発生した、車両窃盗に由来する手配を罰金判定に利用します。");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "手配中のセーブを許可");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "警察の手配によるセーブ制限を解除します。");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "手配中のエレベーター利用を許可");

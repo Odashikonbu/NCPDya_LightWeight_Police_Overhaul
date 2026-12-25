@@ -28,8 +28,6 @@ public class NCPDyaTurkish extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "Bir tanığın ihbarı tamamlamak için kaç saniye harcayacağını belirler.");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "Çete Üyelerine ve Şirket Savaşçılarına Saldırıyı Yasal Kıl");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "Çete üyelerine ve şirket savaşçılarına yapılan saldırıları modun suç kurallarından muaf tutar.");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "Araç Hırsızlığı Modu Entegrasyonu");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "Desteklenen araç hırsızlığı modlarından gelen doğrulanmış hırsızlık kaynaklı aranma olaylarını kullanır.");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "Aranırken Kaydetmeye İzin Ver");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "Polis takibi nedeniyle oluşan kaydetme kısıtlamasını kaldırır.");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "Aranırken Asansörlere İzin Ver");

@@ -28,8 +28,6 @@ public class NCPDyaThai extends ModLocalizationPackage {
     this.Text("NCPDya-Settings-MurderReportSeconds-Tip", "กำหนดจำนวนวินาทีที่พยานใช้ในการแจ้งเหตุให้เสร็จสมบูรณ์");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks", "ยกเว้นโทษการโจมตีสมาชิกแก๊งและนักรบองค์กร");
     this.Text("NCPDya-Settings-LegalizeCombatantAttacks-Tip", "ยกเว้นการโจมตีสมาชิกแก๊งและนักรบองค์กรจากกฎอาชญากรรมของม็อดนี้");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled", "เชื่อมต่อกับม็อดขโมยยานพาหนะ");
-    this.Text("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip", "ใช้เหตุการณ์การถูกตามล่าที่ยืนยันแล้วจากการขโมยรถของม็อดที่รองรับ");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted", "อนุญาตให้เซฟขณะถูกตามล่า");
     this.Text("NCPDya-Settings-AllowSaveWhileWanted-Tip", "ยกเลิกข้อจำกัดการเซฟเกมที่เกิดจากการไล่ล่าของตำรวจ");
     this.Text("NCPDya-Settings-AllowElevatorsWhileWanted", "อนุญาตให้ใช้ลิฟต์ขณะถูกตามล่า");
