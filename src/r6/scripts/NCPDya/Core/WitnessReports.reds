@@ -68,7 +68,8 @@ public class NCPDyaWitnessReports extends ScriptableService {
     }
     let gi = victim.GetGame();
     let player = GetPlayer(gi);
-    if !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", "murderReportsEnabled") {
+    if !IsDefined(player) || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
+      || !DVRCF.GetBool(gi, "NCPDya", "murderReportsEnabled") {
       return;
     }
     let crime = state.latest;
@@ -159,6 +160,7 @@ public class NCPDyaWitnessReports extends ScriptableService {
 
   public func ReportHijack(gi: GameInstance, vehicleID: EntityID, player: wref<GameObject>, occupant: ref<NPCPuppet>, source: String) -> Void {
     if !EntityID.IsDefined(vehicleID) || !NCPDyaCrimeEvents.IsPlayer(player)
+      || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
       || !DVRCF.GetBool(gi, "NCPDya", "vehicleHijackReportsEnabled") || ArraySize(this.m_active) >= 24 {
       return;
     }
@@ -304,7 +306,8 @@ public class NCPDyaWitnessReports extends ScriptableService {
     let player = GetPlayer(gi);
     this.Remove(i, false);
     let enabled = incident.vehicleHijack ? "vehicleHijackReportsEnabled" : "murderReportsEnabled";
-    if !eligible || !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", enabled) {
+    if !eligible || !IsDefined(player) || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
+      || !DVRCF.GetBool(gi, "NCPDya", enabled) {
       return;
     }
     let prevention = player.GetPreventionSystem();

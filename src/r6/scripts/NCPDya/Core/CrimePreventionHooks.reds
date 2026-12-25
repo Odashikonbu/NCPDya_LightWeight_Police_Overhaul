@@ -5,13 +5,21 @@ import RedscriptConfigFramework.*
 @wrapMethod(DamageSystem)
 private final func SendDamageRequestToPreventionSystem(hit: ref<gameHitEvent>) -> Void {
   if IsDefined(hit) && IsDefined(hit.attackData) && NCPDyaCrimeEvents.IsPlayer(hit.attackData.GetInstigator()) {
-    let victim = hit.target as NPCPuppet;
-    if NCPDyaCrimeClassifier.IsExempt(victim)
-      && IsDefined(NCPDyaCrimeEvents.State(victim, true)) {
+    if NCPDyaCrimeClassifier.IsExempt(hit.target as NPCPuppet) {
       return;
     }
   }
   wrappedMethod(hit);
+}
+
+@wrapMethod(PreventionSystem)
+public final static func ShouldPreventionSystemReactToDamageDealt(puppet: wref<ScriptedPuppet>) -> Bool {
+  return !NCPDyaCrimeClassifier.IsExempt(puppet as NPCPuppet) && wrappedMethod(puppet);
+}
+
+@wrapMethod(PreventionSystem)
+public final static func ShouldPreventionSystemReactToCombat(puppet: wref<ScriptedPuppet>) -> Bool {
+  return !NCPDyaCrimeClassifier.IsExempt(puppet as NPCPuppet) && wrappedMethod(puppet);
 }
 
 @wrapMethod(ScriptedPuppet)
@@ -44,9 +52,9 @@ protected final func HandleDefeated() -> Void {
 
 @wrapMethod(GameObject)
 private final func CheckIfPreventionShouldReact(const damageDealers: script_ref<array<wref<GameObject>>>) -> Void {
+  let victim = this as NPCPuppet;
   // A mixed dealer pool does not establish that the player caused this outcome.
   if ArraySize(Deref(damageDealers)) == 1 && NCPDyaCrimeEvents.IsPlayer(Deref(damageDealers)[0]) {
-    let victim = this as NPCPuppet;
     let state = NCPDyaCrimeEvents.State(victim, false);
     if IsDefined(state) && NotEquals(state.rewardScope, NCPDyaIncidentKind.None) {
       if Equals(state.rewardScope, NCPDyaIncidentKind.Defeat) && state.pendingDefeat {
@@ -58,30 +66,60 @@ private final func CheckIfPreventionShouldReact(const damageDealers: script_ref<
         && DVRCF.GetBool(victim.GetGame(), "NCPDya", "murderReportsEnabled") {
         return;
       }
-      if NCPDyaCrimeClassifier.IsExempt(victim) {
-        return;
-      }
     }
+  }
+  // The vanilla notification applies to any pool containing the player. Exempt the
+  // victim here without attributing a death or defeat to the player.
+  if NCPDyaCrimeClassifier.IsExempt(victim) {
+    return;
   }
   wrappedMethod(damageDealers);
 }
 
 @wrapMethod(ReactionManagerComponent)
-private final const func ShouldPreventionReact(stimEvent: ref<StimuliEvent>) -> Bool {
-  if IsDefined(stimEvent) && StimFilters.IsIllegalAction(stimEvent.GetStimType()) {
-    let evidence = stimEvent.stimInvestigateData;
-    let victim = evidence.victimEntity as NPCPuppet;
-    let culprit = evidence.attackInstigator as GameObject;
-    // The vanilla downed-body IllegalAction comes from the player's broadcaster.
-    if !IsDefined(evidence.attackInstigator) && Equals(stimEvent.GetStimType(), gamedataStimType.IllegalAction) {
-      culprit = stimEvent.sourceObject;
-    }
-    if NCPDyaCrimeEvents.IsPlayer(culprit) && IsDefined(stimEvent.sourceObject)
-      && !this.GetOwner().IsTargetTresspassingMyZone(stimEvent.sourceObject)
-      && NCPDyaCrimeClassifier.IsExempt(victim)
-      && IsDefined(NCPDyaCrimeEvents.State(victim, true)) {
-      return false;
-    }
+private final func ProcessReactionOutput(stimData: ref<StimEventTaskData>, stimParams: StimParams) -> Void {
+  let responder = this.GetOwnerPuppet();
+  if IsDefined(responder) && (responder.IsPrevention() || responder.IsCharacterCivilian() || responder.IsCrowd())
+    && IsDefined(stimData)
+    && IsDefined(stimData.cachedEvt) && NCPDyaCrimeEvents.IsPlayer(stimData.cachedEvt.sourceObject)
+    && DVRCF.GetBool(responder.GetGame(), "NCPDya", "legalizeCombatantAttacks") {
+    stimParams.reactionOutput.reactionBehavior = gamedataOutput.Ignore;
   }
-  return wrappedMethod(stimEvent);
+  wrappedMethod(stimData, stimParams);
+}
+
+@wrapMethod(AIActionHelper)
+public final static func TryChangingAttitudeToHostile(owner: ref<ScriptedPuppet>, target: ref<GameObject>) -> Bool {
+  if IsDefined(owner) && owner.IsPrevention() && NCPDyaCrimeEvents.IsPlayer(target)
+    && target.IsActive() && DVRCF.GetBool(owner.GetGame(), "NCPDya", "legalizeCombatantAttacks") {
+    let officerAttitude = owner.GetAttitudeAgent();
+    let playerAttitude = target.GetAttitudeAgent();
+    return IsDefined(officerAttitude) && IsDefined(playerAttitude)
+      && Equals(officerAttitude.GetAttitudeTowards(playerAttitude), EAIAttitude.AIA_Hostile);
+  }
+  return wrappedMethod(owner, target);
+}
+
+@wrapMethod(ReactionManagerComponent)
+private final func TriggerReactionBehaviorForCrowd(target: ref<GameObject>, reaction: gamedataOutput, initAnimInWorkspot: Bool, opt sourcePosition: Vector4) -> Void {
+  let responder = this.GetOwnerPuppet();
+  if IsDefined(responder) && !responder.IsPrevention()
+    && (responder.IsCrowd() || responder.IsCharacterCivilian())
+    && NCPDyaCrimeEvents.IsPlayer(target)
+    && DVRCF.GetBool(responder.GetGame(), "NCPDya", "legalizeCombatantAttacks") {
+    return;
+  }
+  wrappedMethod(target, reaction, initAnimInWorkspot, sourcePosition);
+}
+
+@wrapMethod(ReactionManagerComponent)
+private final func TriggerReactionBehaviorForCrowd(stimEvent: ref<StimuliEvent>, reaction: gamedataOutput, dontPlayStartUpAnimation: Bool, opt skipInitialAnimation: Bool) -> Void {
+  let responder = this.GetOwnerPuppet();
+  if IsDefined(responder) && !responder.IsPrevention()
+    && (responder.IsCrowd() || responder.IsCharacterCivilian())
+    && IsDefined(stimEvent) && NCPDyaCrimeEvents.IsPlayer(stimEvent.sourceObject)
+    && DVRCF.GetBool(responder.GetGame(), "NCPDya", "legalizeCombatantAttacks") {
+    return;
+  }
+  wrappedMethod(stimEvent, reaction, dontPlayStartUpAnimation, skipInitialAnimation);
 }

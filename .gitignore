@@ -4,6 +4,7 @@
 # Generated distribution, build and compiler outputs
 /dist/
 /build/
+/research/
 /out/
 /.cache/
 /tmp/

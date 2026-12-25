@@ -34,8 +34,7 @@ public abstract class NCPDyaCrimeClassifier {
       }
     }
 
-    info.protectedSubject = victim.IsQuest() || victim.IsBoss() || victim.IsCharacterChildren()
-      || ScriptedPuppet.IsPlayerCompanion(victim)
+    info.protectedSubject = NCPDyaCrimeClassifier.IsProtectedByRole(victim)
       || NPCManager.HasTag(victim.GetRecordID(), n"TriggerPrevention");
 
     if victim.IsPrevention() || victim.IsCharacterPolice()
@@ -47,6 +46,11 @@ public abstract class NCPDyaCrimeClassifier {
       || victim.IsCharacterChildren()
       || info.hasAffiliation && Equals(info.affiliation, gamedataAffiliation.Civilian) {
       info.kind = NCPDyaVictimKind.Civilian;
+      return info;
+    }
+    if victim.IsCharacterGanger() {
+      info.kind = NCPDyaVictimKind.Gang;
+      info.combatant = true;
       return info;
     }
     let reaction = victim.GetStimReactionComponent();
@@ -110,6 +114,17 @@ public abstract class NCPDyaCrimeClassifier {
       return false;
     }
     let info = NCPDyaCrimeClassifier.Classify(victim);
+    if Equals(info.kind, NCPDyaVictimKind.Police) || Equals(info.kind, NCPDyaVictimKind.Civilian) {
+      return false;
+    }
+    if victim.IsCharacterGanger() || victim.IsEnemy() {
+      return true;
+    }
     return info.combatant && !info.protectedSubject;
+  }
+
+  private static func IsProtectedByRole(victim: ref<NPCPuppet>) -> Bool {
+    return victim.IsQuest() || victim.IsBoss() || victim.IsCharacterChildren()
+      || ScriptedPuppet.IsPlayerCompanion(victim);
   }
 }
