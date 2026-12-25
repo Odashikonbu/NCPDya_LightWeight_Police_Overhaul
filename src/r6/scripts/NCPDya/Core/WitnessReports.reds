@@ -162,13 +162,7 @@ public class NCPDyaWitnessReports extends ScriptableService {
       || !DVRCF.GetBool(gi, "NCPDya", "vehicleHijackReportsEnabled") || ArraySize(this.m_active) >= 24 {
       return;
     }
-    if !this.IsEligible(occupant) {
-      if DVRCF.GetBool(gi, "NCPDya", "debugLog") {
-        FTLog("[NCPDya/Witness] hijack source=" + source + " ignored: occupant not eligible");
-      }
-      return;
-    }
-    if this.IsReporting(occupant) {
+    if !this.IsEligible(occupant) || this.IsReporting(occupant) {
       return;
     }
     let seconds = DVRCF.GetInt(gi, "NCPDya", "murderReportSeconds");
