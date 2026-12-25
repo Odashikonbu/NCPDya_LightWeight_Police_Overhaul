@@ -1,5 +1,7 @@
 module NCPDya.Core
 
+import RedscriptConfigFramework.*
+
 @wrapMethod(DamageSystem)
 private final func SendDamageRequestToPreventionSystem(hit: ref<gameHitEvent>) -> Void {
   if IsDefined(hit) && IsDefined(hit.attackData) && NCPDyaCrimeEvents.IsPlayer(hit.attackData.GetInstigator()) {
@@ -50,6 +52,11 @@ private final func CheckIfPreventionShouldReact(const damageDealers: script_ref<
       if Equals(state.rewardScope, NCPDyaIncidentKind.Defeat) && state.pendingDefeat {
         state.pendingDefeat = false;
         NCPDyaCrimeEvents.Record(victim, state, NCPDyaIncidentKind.Defeat, state.defeatDistrict, true);
+      }
+      if Equals(state.rewardScope, NCPDyaIncidentKind.Death)
+        && NCPDyaCrimeEvents.IsCivilianMurderCandidate(state.latest)
+        && DVRCF.GetBool(victim.GetGame(), "NCPDya", "murderReportsEnabled") {
+        return;
       }
       if NCPDyaCrimeClassifier.IsExempt(victim) {
         return;

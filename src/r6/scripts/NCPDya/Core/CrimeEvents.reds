@@ -30,6 +30,7 @@ public class NCPDyaCrimeState extends IScriptable {
   public let death: Bool;
   public let defeatDistrict: NCPDyaDistrict;
   public let rewardScope: NCPDyaIncidentKind;
+  public let witnessRouted: Bool;
 }
 
 @addField(NPCPuppet)
@@ -139,6 +140,10 @@ protected cb func OnDamageReceived(evt: ref<gameDamageReceivedEvent>) -> Bool {
 @wrapMethod(ScriptedPuppet)
 protected cb func OnDefeated(evt: ref<DefeatedEvent>) -> Bool {
   let victim = this as NPCPuppet;
+  let reports = NCPDyaWitnessReports.Get();
+  if IsDefined(victim) && IsDefined(reports) {
+    reports.Cancel(victim);
+  }
   let state = NCPDyaCrimeEvents.State(victim, true);
   if IsDefined(state) && !state.pendingDefeat && !state.defeated && !state.death {
     state.pendingDefeat = true;
@@ -150,6 +155,10 @@ protected cb func OnDefeated(evt: ref<DefeatedEvent>) -> Bool {
 @wrapMethod(ScriptedPuppet)
 protected cb func OnDeath(evt: ref<gameDeathEvent>) -> Bool {
   let victim = this as NPCPuppet;
+  let reports = NCPDyaWitnessReports.Get();
+  if IsDefined(victim) && IsDefined(reports) {
+    reports.Cancel(victim);
+  }
   let state = NCPDyaCrimeEvents.State(victim, true);
   if IsDefined(state) && !state.death {
     // A death attributed to someone else must also close the episode.
@@ -157,6 +166,9 @@ protected cb func OnDeath(evt: ref<gameDeathEvent>) -> Bool {
     state.pendingDefeat = false;
     if IsDefined(evt) && NCPDyaCrimeEvents.IsPlayer(evt.instigator) {
       NCPDyaCrimeEvents.Record(victim, state, NCPDyaIncidentKind.Death, NCPDyaDistrictResolver.Current(victim.GetGame()), true);
+      if IsDefined(reports) {
+        reports.Route(victim, state);
+      }
     }
   }
   return wrappedMethod(evt);
