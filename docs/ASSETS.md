@@ -1,11 +1,13 @@
 # NCPDya 公式画像
 
-原本は次の PNG 2点。Phase 1C では既存の公式サムネイル PNG を使用することをユーザーが承認した。原本は上書き・改名せず、変換は別ファイルに出力する。ロゴや配色を変更せず、切り抜きや引き伸ばしを避ける。
+原本は `assets/` の PNG。原本は上書き・改名せず、ゲーム向けの変換は別ファイルに出力する。Phase 1C で使用を承認された公式サムネイルもそのまま保持する。
 
 | 原本 | 寸法 | 用途 |
 |---|---|---|
 | [ncpdya_thumbnail.png](../assets/ncpdya_thumbnail.png) | 1672 × 941 | Nexus Mods 掲載用と RCF カード用。掲載作業は未実施 |
-| [ncpdya_browser_icon.png](../assets/ncpdya_browser_icon.png) | 248 × 280 | Phase 8 のゲーム内 NCPD サイト用。未変換 |
+| [ncpdya_browser_icon.png](../assets/ncpdya_browser_icon.png) | 248 × 280 | ゲーム内ブラウザのホームリンク |
+| [ncpdya_browser_banner.png](../assets/ncpdya_browser_banner.png) | 291 × 213 | 罰金清算フォームの上部中央 |
+| [ncpdya_browser_layout.png](../assets/ncpdya_browser_layout.png) | 725 × 926 | ウィジェットの配置・配色と左上の盾の参照 |
 
 ## Phase 1 の RCF カード
 
@@ -28,10 +30,18 @@
 
 ユーザーの実機検証では、RCFカードの画像表示と頭文字表示の両方が正常だった。画面ごとの内訳や他バージョンの結果は未報告。再試験時は 0.6.2 対応環境の RCF 大型カード一覧で画像を確認し、プラグインのない環境で頭文字と設定画面への遷移を確認する。同名画像の差し替え後はゲームを再起動する。
 
-## Phase 8 向け調査のみ
+## Phase 8 のゲーム内ブラウザ
 
-references/browser-extension-sample-site/r6/scripts/CustomSiteExample/customSiteExample.reds の ExampleSiteListener.Init（15–20行）は base/gameplay/gui/world/internet/templates/atlases/one-icon.inkatlas とパーツ名 icon を指定する。icons_atlas.inkatlas と zetatech1 はコメント例。サンプルの archive/pc/mod/CustomSiteExample.archive は未展開。
+CustomSiteExampleは `ExampleSiteListener.Init` でアトラスとパーツ名を指定する。サンプルアーカイブを隔離フォルダに展開し、静的 `inkTextureAtlas`、単一テクスチャ、名前付きパーツ、全面UV、204 × 229 の無圧縮XBM（ガンマ有効）を確認した。NCPDyaの配布物は固有パスのリソース6件のみ。サンプルのパスやサンプル画像は収録しない。
 
 references/browser-extension/r6/scripts/BrowserExtension/ の BrowserExtension.DataStructures.reds では iconAtlasPath が ResRef、iconTexturePart が CName。browserController.overrides.reds の481行から、references/vanilla/cyberpunk/devices/UI/internet/browserController.swift の SetSlot（333–347行）で SetAtlasResource と SetTexturePart に渡る。
 
-[REDmodding のアイコン作成ガイド](https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/custom-icons-and-ui/custom-in-game-icons) に基づく候補は、透過を保持した派生 PNG を WolvenKit で .xbm に変換し、専用 .inkatlas のテクスチャスロットからその相対パスを参照する構成。Phase 8 でサンプルのサイズ、圧縮、ガンマ、アルファ、パーツの矩形と表示比率を確認してから、専用パスと単一の名前付きパーツを決める。サンプルのパスを上書きしない。配置候補は archive/pc/mod/ 配下の独自アーカイブ。今回はブラウザ用リソースもスクリプトも作成していない。
+配布位置は [archive/pc/mod/NCPDya_FinePortal.archive](../src/archive/pc/mod/NCPDya_FinePortal.archive)。3組のパスはすべて `base/ncpdya/fine_portal/` 配下。
+
+| アトラスとテクスチャ | パーツ名 | テクスチャ寸法と派生処理 |
+|---|---|---|
+| `link.inkatlas` / `link.xbm` | `link` | 248 × 280。公式リンク画像の画素と寸法を維持 |
+| `banner.inkatlas` / `banner.xbm` | `banner` | 292 × 214。公式バナーを左上に置き、右と下に透明な1ピクセルずつを追加 |
+| `shield.inkatlas` / `shield.xbm` | `shield` | 32 × 40。レイアウト原本から左上の盾部分を切り出す（x=12、y=24） |
+
+WolvenKit CLI 9.1.0 で派生PNGを無圧縮XBMに変換し、テクスチャにガンマを設定。独自の静的アトラスに全面UVの名前付きパーツを定義し、解像度スロットに同じXBMを割り当てた。作成後にアーカイブを再展開し、格納パス・寸法・パーツ・XBMへの参照を確認した。ページ本体は Ink のウィジェットとして構成され、参考レイアウト全体はアーカイブに含まれない。実際の表示色・アイコンのトリミング・解像度別の可読性は実機検証待ち。 [WolvenKitのテクスチャ仕様](https://wiki.redmodding.org/wolvenkit/wolvenkit-app/usage/import-export/textures) [REDmoddingのアイコン作成ガイド](https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/custom-icons-and-ui/custom-in-game-icons)

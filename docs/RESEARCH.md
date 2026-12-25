@@ -327,6 +327,8 @@ N側の `@addMethod`、`@addField` はN固有。バニラAPIと混同しない�
 
 ## 6. 警察撤退（Phase 7）
 
+この節は中止前の調査記録。現行方針は [仕様書](SPECIFICATION.md#8-警察撤退実装中止) を参照。
+
 - **集計**　`P:339–340 IsChasingPlayer() -> Bool`、`P:375–385 GetHeatStage() -> EPreventionHeatStage / GetStarState() -> EStarState / GetHeatStageAsInt() -> Uint32`、`OnHeatChanged` を追跡の境界に使う案。追跡中かつプレイヤー起因の対象警官の実死亡だけを一度集計する。`OnPreventionUnitDespawnedRequest`（1611）は退場と殺害を区別する証拠にならない。
 - **増援**　`P:2262–2280,2290–2317` の `OnHeatChanged` → `TryStartVehicleRespawn`、`SpawnPipeline` → `TryRequestVehicleSpawnWithStrategy() -> Bool`（1455–1490）→ `SpawnPoliceVehicle`（2550）・`TrySpawnPoliceOnFootFallback`（2319）。`OnResupplyVehicleTicketsRequest`（1407）、`OnSpawnPoliceVehicleRequest`（1418）、`OnSpawnRoadblockRequest`（1423）、`OnPreventionTickRequest` → `CanRequestAVSpawn`（1752–1760,1429）、`TryGetAVSpawnPointsCallback` → `RequestAVSpawnAtPosition`（2434–2469）もある。単一入口の抑止では遅延済み・別経路を取りこぼす。
 - **危険な候補**　`P:3418–3429 OnSetPoliceForcesPool(evt: ref<SetPoliceForcesPool>)` と `P:4365–4379` は車両・徒歩・ドローンのフラグを設定。`P:16–22,1025–1038` はクエスト用の永続値で、リセットは一律false。他者のロックを消し得る。`SetSpawnCodeRedReinforcement`（2656）は専用フラグのみ。`P:2188–2223` の星ゼロ時の一括取消、脅威除去、中立化も撤退には転用しない。

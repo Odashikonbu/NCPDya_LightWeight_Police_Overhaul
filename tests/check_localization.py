@@ -22,7 +22,7 @@ CASE = re.compile(r'case\s+n"([^"]+)"\s*:\s*return\s+new\s+(\w+)\s*\(\s*\)\s*;')
 # Skip the stable setting ID or the game instance and mod ID, as appropriate.
 DISPLAY = re.compile(r'''
     (?:
-        (?:DVRCF_SchemaBuilder\.New|\.(?:Tab|Group|Section|Tip|Label))\s*\(
+        (?:DVRCF_SchemaBuilder\.New|\.(?:Tab|Group|Section|Tip|Label|Loc))\s*\(
       | \.(?:Toggle|Slider|Stepper|Dropdown)\s*\(\s*"(?P<setting_id>[^"]*)"\s*,
       | DVRCF\.Register\s*\(\s*\w+\s*,\s*"[^"]+"\s*,
     )\s*"(?P<display_key>[^"]*)"

@@ -16,6 +16,7 @@ Cyberpunk 2077 PC 2.51 用の、軽量・イベント駆動・互換性重視の
 4. 可能なら対象環境でコンパイルおよび実機検証する。できない場合は未検証と明記し、再現手順と確認項目を渡す。
 
 ## 必須の実装規約
+- 警察撤退（Phase 7）は実装中止。Thin Blue Line は任意で併用できる独立MODとして扱い、必須依存や直接連携を追加しない。撤退の旧設定キーは互換用に保持し、RCF の画面から除外する。
 - コアは redscript を優先。MOD設定は Redscript Config Framework、罰金精算は Browser Extension（ゲーム内ブラウザ）を使用する。ローカライズは Codeware 標準の ModLocalizationProvider / ModLocalizationPackage と言語別 .reds を採用する。RED4ext は既存フレームワークの基盤として必要。
 - 独自RED4ext DLLは原則作らない。CETもコアの必須依存としない。オプショナルMODがCET実装の場合など、互換アダプターに限り根拠を示して検討する。
 - 存在未確認のクラス・メソッド・enum・イベント・アノテーション・ファクションIDを絶対に捏造しない。ドキュメントの内部API名は設計用の仮称であり、実在APIではない。

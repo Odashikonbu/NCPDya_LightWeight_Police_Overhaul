@@ -43,7 +43,6 @@ public final func NCPDyaTryRediscovery(officer: ref<NPCPuppet>) -> Void {
     return;
   }
 
-  // This single entry point is where the withdrawal phase can veto rediscovery.
   // Dispatch synchronously so simultaneous visibility events cannot queue duplicate starts.
   let request = new PreventionCombatStartedRequest();
   request.requester = officer;

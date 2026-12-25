@@ -17,6 +17,15 @@ public enum NCPDyaLedgerStatus {
 
 public class NCPDyaLedgerSession extends IScriptable {}
 
+public enum NCPDyaPaymentStatus {
+  Unavailable = 0,
+  Paid = 1,
+  NothingDue = 2,
+  InsufficientFunds = 3,
+  Failed = 4,
+  ReviewRequired = 5
+}
+
 public struct NCPDyaFineQuote {
   public let district: NCPDyaDistrict;
   public let balance: Int32;
@@ -32,6 +41,8 @@ public class NCPDyaFineLedger extends ScriptableSystem {
   private persistent let m_santoDomingo: Int32;
   private persistent let m_pacifica: Int32;
   private let m_session: ref<NCPDyaLedgerSession>;
+  private let m_paymentBusy: Bool;
+  private let m_paymentBlocked: Bool;
 
   public static func GetInstance(gi: GameInstance) -> ref<NCPDyaFineLedger> {
     let systems = GameInstance.GetScriptableSystemsContainer(gi);
@@ -58,11 +69,12 @@ public class NCPDyaFineLedger extends ScriptableSystem {
 
   public func EndSession() -> Void {
     this.m_session = null;
+    this.m_paymentBlocked = false;
   }
 
   public func ReadBalance(district: NCPDyaDistrict, out balance: Int32) -> NCPDyaLedgerStatus {
     balance = 0;
-    if !IsDefined(this.m_session) || !IsDefined(GetPlayer(this.GetGameInstance())) {
+    if !IsDefined(this.m_session) || this.m_paymentBusy || !IsDefined(GetPlayer(this.GetGameInstance())) {
       return NCPDyaLedgerStatus.Unavailable;
     }
     if !NCPDyaDistrictResolver.IsInJurisdiction(district) {
@@ -140,6 +152,92 @@ public class NCPDyaFineLedger extends ScriptableSystem {
       return NCPDyaLedgerStatus.StaleQuote;
     }
     return this.DeductFromBalance(quote.district, balance, amount);
+  }
+
+  public func CanPay() -> Bool {
+    return IsDefined(this.m_session) && !this.m_paymentBusy && !this.m_paymentBlocked;
+  }
+
+  public func PayFines(allDistricts: Bool, district: NCPDyaDistrict) -> NCPDyaPaymentStatus {
+    if this.m_paymentBlocked {
+      return NCPDyaPaymentStatus.ReviewRequired;
+    }
+    if !this.CanPay() {
+      return NCPDyaPaymentStatus.Unavailable;
+    }
+    let gi = this.GetGameInstance();
+    let player = GetPlayer(gi);
+    let transactions = GameInstance.GetTransactionSystem(gi);
+    if !IsDefined(player) || !IsDefined(transactions) {
+      return NCPDyaPaymentStatus.Unavailable;
+    }
+
+    let targets: array<NCPDyaDistrict>;
+    if allDistricts {
+      ArrayPush(targets, NCPDyaDistrict.Watson);
+      ArrayPush(targets, NCPDyaDistrict.Westbrook);
+      ArrayPush(targets, NCPDyaDistrict.CityCenter);
+      ArrayPush(targets, NCPDyaDistrict.Heywood);
+      ArrayPush(targets, NCPDyaDistrict.SantoDomingo);
+      ArrayPush(targets, NCPDyaDistrict.Pacifica);
+    } else {
+      ArrayPush(targets, district);
+    }
+    let total: Int64;
+    for target in targets {
+      let balance: Int32;
+      if NotEquals(this.ReadBalance(target, balance), NCPDyaLedgerStatus.Ok) {
+        return NCPDyaPaymentStatus.Unavailable;
+      }
+      total += Cast<Int64>(balance);
+    }
+    if total <= 0l {
+      return NCPDyaPaymentStatus.NothingDue;
+    }
+
+    this.m_paymentBusy = true;
+    let result = this.PayValidated(player, transactions, targets, total);
+    this.m_paymentBusy = false;
+    return result;
+  }
+
+  // The lock also blocks reentrant ledger writes from inventory callbacks.
+  private func PayValidated(player: ref<PlayerPuppet>, transactions: ref<TransactionSystem>, targets: array<NCPDyaDistrict>, total: Int64) -> NCPDyaPaymentStatus {
+    let session = this.m_session;
+    let currency = MarketSystem.Money();
+    let cash = transactions.GetItemQuantity(player, currency);
+    if Cast<Int64>(cash) < total {
+      return NCPDyaPaymentStatus.InsufficientFunds;
+    }
+    let amount = Cast<Int32>(total);
+    let removed = transactions.RemoveItem(player, currency, amount);
+    let after = transactions.GetItemQuantity(player, currency);
+    if NotEquals(session, this.m_session) || NotEquals(player, GetPlayer(this.GetGameInstance())) {
+      this.m_paymentBlocked = true;
+      return NCPDyaPaymentStatus.ReviewRequired;
+    }
+    if removed && after == cash - amount {
+      // All selected rows were validated before the charge. No engine calls
+      // are made between these writes, so a batch is committed together.
+      for district in targets {
+        this.SetStoredBalance(district, 0);
+      }
+      return NCPDyaPaymentStatus.Paid;
+    }
+    if !removed && after == cash {
+      return NCPDyaPaymentStatus.Failed;
+    }
+
+    // Compensate only a bounded, observed debit. An ambiguous result freezes
+    // further portal charges for this session instead of retrying a payment.
+    if after >= cash - amount && after < cash {
+      let refunded = transactions.GiveItem(player, currency, cash - after);
+      if refunded && transactions.GetItemQuantity(player, currency) == cash {
+        return NCPDyaPaymentStatus.Failed;
+      }
+    }
+    this.m_paymentBlocked = true;
+    return NCPDyaPaymentStatus.ReviewRequired;
   }
 
   private func DeductFromBalance(district: NCPDyaDistrict, balance: Int32, amount: Int32) -> NCPDyaLedgerStatus {

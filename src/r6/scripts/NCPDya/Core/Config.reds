@@ -11,9 +11,11 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
   private let m_policeKillingFine: Int32 = 1500;
   private let m_policeRecognitionEnabled: Bool = false;
   private let m_murderReportsEnabled: Bool = false;
+  private let m_vehicleHijackReportsEnabled: Bool = false;
   private let m_murderReportSeconds: Int32 = 5;
   private let m_legalizeCombatantAttacks: Bool = false;
   private let m_vehicleTheftIntegrationEnabled: Bool = false;
+  // Retain the legacy keys for config compatibility. They are not in the RCF schema.
   private let m_policeWithdrawalEnabled: Bool = false;
   private let m_withdrawalThreshold1: Int32 = 3;
   private let m_withdrawalThreshold2: Int32 = 6;
@@ -43,27 +45,14 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
       .Tip("NCPDya-Settings-PoliceRecognitionEnabled-Tip")
       .Toggle("murderReportsEnabled", "NCPDya-Settings-MurderReportsEnabled")
       .Tip("NCPDya-Settings-MurderReportsEnabled-Tip")
+      .Toggle("vehicleHijackReportsEnabled", "NCPDya-Settings-VehicleHijackReportsEnabled")
+      .Tip("NCPDya-Settings-VehicleHijackReportsEnabled-Tip")
       .Slider("murderReportSeconds", "NCPDya-Settings-MurderReportSeconds", 1.0, 60.0, 1.0, true)
       .Tip("NCPDya-Settings-MurderReportSeconds-Tip")
       .Toggle("legalizeCombatantAttacks", "NCPDya-Settings-LegalizeCombatantAttacks")
       .Tip("NCPDya-Settings-LegalizeCombatantAttacks-Tip")
       .Toggle("vehicleTheftIntegrationEnabled", "NCPDya-Settings-VehicleTheftIntegrationEnabled")
       .Tip("NCPDya-Settings-VehicleTheftIntegrationEnabled-Tip")
-      .Tab("NCPDya-Settings-PoliceWithdrawal")
-      .Toggle("policeWithdrawalEnabled", "NCPDya-Settings-PoliceWithdrawalEnabled")
-      .Tip("NCPDya-Settings-PoliceWithdrawalEnabled-Tip")
-      .Slider("withdrawalThreshold1", "NCPDya-Settings-WithdrawalThreshold1", 1.0, 100.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalThreshold1-Tip")
-      .Slider("withdrawalThreshold2", "NCPDya-Settings-WithdrawalThreshold2", 1.0, 100.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalThreshold2-Tip")
-      .Slider("withdrawalThreshold3", "NCPDya-Settings-WithdrawalThreshold3", 1.0, 100.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalThreshold3-Tip")
-      .Slider("withdrawalThreshold4", "NCPDya-Settings-WithdrawalThreshold4", 1.0, 100.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalThreshold4-Tip")
-      .Slider("withdrawalThreshold5", "NCPDya-Settings-WithdrawalThreshold5", 1.0, 100.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalThreshold5-Tip")
-      .Slider("withdrawalSeconds", "NCPDya-Settings-WithdrawalSeconds", 1.0, 300.0, 1.0, true)
-      .Tip("NCPDya-Settings-WithdrawalSeconds-Tip")
       .Tab("NCPDya-Settings-QualityOfLife")
       .Toggle("allowSaveWhileWanted", "NCPDya-Settings-AllowSaveWhileWanted")
       .Tip("NCPDya-Settings-AllowSaveWhileWanted-Tip")
@@ -83,6 +72,8 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
         return this.m_policeRecognitionEnabled;
       case "murderReportsEnabled":
         return this.m_murderReportsEnabled;
+      case "vehicleHijackReportsEnabled":
+        return this.m_vehicleHijackReportsEnabled;
       case "legalizeCombatantAttacks":
         return this.m_legalizeCombatantAttacks;
       case "vehicleTheftIntegrationEnabled":
@@ -110,6 +101,15 @@ public class NCPDyaConfigProvider extends DVRCF_Provider {
         break;
       case "murderReportsEnabled":
         this.m_murderReportsEnabled = value;
+        break;
+      case "vehicleHijackReportsEnabled":
+        if this.m_vehicleHijackReportsEnabled && !value {
+          let reports = NCPDyaWitnessReports.Get();
+          if IsDefined(reports) {
+            reports.CancelHijackReports();
+          }
+        }
+        this.m_vehicleHijackReportsEnabled = value;
         break;
       case "legalizeCombatantAttacks":
         this.m_legalizeCombatantAttacks = value;

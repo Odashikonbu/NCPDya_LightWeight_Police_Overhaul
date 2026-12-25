@@ -22,6 +22,8 @@ public class NCPDyaWitnessPinCleanup extends DelayCallback {
 public class NCPDyaWitnessIncident extends IScriptable {
   public let district: NCPDyaDistrict;
   public let playerPosition: Vector4;
+  public let vehicleHijack: Bool;
+  public let vehicleID: EntityID;
 }
 
 public class NCPDyaWitnessTimeout extends DelayCallback {
@@ -155,6 +157,50 @@ public class NCPDyaWitnessReports extends ScriptableService {
       && !spatial.SyncRaycastByCollisionPreset(eye, playerChest, n"World Static", hit, true);
   }
 
+  public func ReportHijack(gi: GameInstance, vehicleID: EntityID, player: wref<GameObject>, occupant: ref<NPCPuppet>, source: String) -> Void {
+    if !EntityID.IsDefined(vehicleID) || !NCPDyaCrimeEvents.IsPlayer(player)
+      || !DVRCF.GetBool(gi, "NCPDya", "vehicleHijackReportsEnabled") || ArraySize(this.m_active) >= 24 {
+      return;
+    }
+    if !this.IsEligible(occupant) {
+      if DVRCF.GetBool(gi, "NCPDya", "debugLog") {
+        FTLog("[NCPDya/Witness] hijack source=" + source + " ignored: occupant not eligible");
+      }
+      return;
+    }
+    if this.IsReporting(occupant) {
+      return;
+    }
+    let seconds = DVRCF.GetInt(gi, "NCPDya", "murderReportSeconds");
+    if seconds < 1 || seconds > 60 {
+      return;
+    }
+    let incident: ref<NCPDyaWitnessIncident>;
+    let count = 0;
+    for ticket in this.m_active {
+      if ticket.incident.vehicleHijack && Equals(ticket.incident.vehicleID, vehicleID) {
+        incident = ticket.incident;
+        count += 1;
+      }
+    }
+    if count >= 4 {
+      return;
+    }
+    if !IsDefined(incident) {
+      incident = new NCPDyaWitnessIncident();
+      incident.vehicleHijack = true;
+      incident.vehicleID = vehicleID;
+      incident.district = NCPDyaDistrictResolver.Current(gi);
+      incident.playerPosition = player.GetWorldPosition();
+    }
+    // Police input can be temporarily locked during the entry animation.
+    // Start the visual report now, and check police input at completion.
+    this.Schedule(occupant, incident, Cast<Float>(seconds));
+    if DVRCF.GetBool(gi, "NCPDya", "debugLog") {
+      FTLog("[NCPDya/Witness] hijack source=" + source + " scheduled=1");
+    }
+  }
+
   private func IsEligible(witness: wref<NPCPuppet>) -> Bool {
     if !IsDefined(witness) || !witness.IsActive() {
       return false;
@@ -208,6 +254,16 @@ public class NCPDyaWitnessReports extends ScriptableService {
     }
   }
 
+  public func CancelHijackReports() -> Void {
+    let i = ArraySize(this.m_active) - 1;
+    while i >= 0 {
+      if this.m_active[i].incident.vehicleHijack {
+        this.Remove(i, true);
+      }
+      i -= 1;
+    }
+  }
+
   private func Remove(index: Int32, cancelTimer: Bool) -> Void {
     let ticket = this.m_active[index];
     ArrayErase(this.m_active, index);
@@ -253,7 +309,8 @@ public class NCPDyaWitnessReports extends ScriptableService {
     let gi = GetGameInstance();
     let player = GetPlayer(gi);
     this.Remove(i, false);
-    if !eligible || !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", "murderReportsEnabled") {
+    let enabled = incident.vehicleHijack ? "vehicleHijackReportsEnabled" : "murderReportsEnabled";
+    if !eligible || !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", enabled) {
       return;
     }
     let prevention = player.GetPreventionSystem();
@@ -266,6 +323,10 @@ public class NCPDyaWitnessReports extends ScriptableService {
         this.Remove(i, true);
       }
       i -= 1;
+    }
+    if incident.vehicleHijack {
+      prevention.NCPDyaProcessHijackReport(incident);
+      return;
     }
     let ledger = NCPDyaFineLedger.GetInstance(gi);
     let applied: Int32;
