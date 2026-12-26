@@ -31,6 +31,7 @@ public class NCPDyaCrimeState extends IScriptable {
   public let defeatDistrict: NCPDyaDistrict;
   public let rewardScope: NCPDyaIncidentKind;
   public let witnessRouted: Bool;
+  public let policeFineProcessed: Bool;
 }
 
 @addField(NPCPuppet)

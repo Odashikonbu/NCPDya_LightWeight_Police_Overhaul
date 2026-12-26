@@ -2,6 +2,39 @@ module NCPDya.Core
 
 import RedscriptConfigFramework.*
 
+@wrapMethod(PreventionSystem)
+private final func CalculateCrimeScoreForNPC(request: ref<PreventionDamageRequest>) -> Void {
+  let previousScore = this.m_totalCrimeScore;
+  wrappedMethod(request);
+  if !request.isTargetKilled || this.m_totalCrimeScore <= previousScore {
+    return;
+  }
+
+  let gi = this.GetGameInstance();
+  let victim = GameInstance.FindEntityByID(gi, request.targetID) as NPCPuppet;
+  let state = NCPDyaCrimeEvents.State(victim, false);
+  if !IsDefined(state) || state.policeFineProcessed {
+    return;
+  }
+  let crime = state.latest;
+  if NotEquals(crime.kind, NCPDyaIncidentKind.Death) || !crime.attributedToPlayer
+    || NotEquals(crime.victim, request.targetID) || !crime.subject.hasAffiliation
+    || NotEquals(crime.subject.kind, NCPDyaVictimKind.Police) || crime.subject.protectedSubject {
+    return;
+  }
+
+  state.policeFineProcessed = true;
+  let ledger = NCPDyaFineLedger.GetInstance(gi);
+  let applied: Int32;
+  if IsDefined(ledger) {
+    ledger.AddFine(crime.playerDistrictAtEvent, DVRCF.GetInt(gi, "NCPDya", "policeKillingFine"), applied);
+  }
+  if DVRCF.GetBool(gi, "NCPDya", "debugLog") {
+    FTLog("[NCPDya/Crime] police killing district=" + IntToString(EnumInt(crime.playerDistrictAtEvent))
+      + " fineApplied=" + IntToString(applied));
+  }
+}
+
 @wrapMethod(DamageSystem)
 private final func SendDamageRequestToPreventionSystem(hit: ref<gameHitEvent>) -> Void {
   if IsDefined(hit) && IsDefined(hit.attackData) && NCPDyaCrimeEvents.IsPlayer(hit.attackData.GetInstigator()) {

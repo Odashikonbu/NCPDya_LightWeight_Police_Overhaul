@@ -2,6 +2,33 @@ module NCPDya.Core
 
 import RedscriptConfigFramework.*
 
+public class NCPDyaPhoneMappinData extends GameplayRoleMappinData {}
+
+@wrapMethod(WorldMappinsContainerController)
+public func CreateMappinUIProfile(mappin: wref<IMappin>, mappinVariant: gamedataMappinVariant, customData: ref<MappinControllerCustomData>) -> MappinUIProfile {
+  if IsDefined(mappin) && IsDefined(mappin.GetScriptData() as NCPDyaPhoneMappinData) {
+    return MappinUIProfile.Create(
+      r"base\\gameplay\\gui\\widgets\\mappins\\interaction\\quick_hack_mappin.inkwidget",
+      t"MappinUISpawnProfile.Always",
+      t"WorldMappinUIProfile.Default"
+    );
+  }
+  return wrappedMethod(mappin, mappinVariant, customData);
+}
+
+@wrapMethod(QuickHackMappinController)
+protected cb func OnIntro() -> Bool {
+  let result = wrappedMethod();
+  if IsDefined(this.GetVisualData() as NCPDyaPhoneMappinData) {
+    let atlas = r"base\\gameplay\\gui\\common\\icons\\atlas_common.inkatlas";
+    inkImageRef.SetAtlasResource(this.iconWidget, atlas);
+    inkImageRef.SetTexturePart(this.iconWidget, n"ico_phone");
+    inkImageRef.SetAtlasResource(this.m_iconWidgetActive, atlas);
+    inkImageRef.SetTexturePart(this.m_iconWidgetActive, n"ico_phone");
+  }
+  return result;
+}
+
 public class NCPDyaWitnessTicket extends IScriptable {
   public let incident: ref<NCPDyaWitnessIncident>;
   public let witness: wref<NPCPuppet>;
@@ -68,8 +95,7 @@ public class NCPDyaWitnessReports extends ScriptableService {
     }
     let gi = victim.GetGame();
     let player = GetPlayer(gi);
-    if !IsDefined(player) || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
-      || !DVRCF.GetBool(gi, "NCPDya", "murderReportsEnabled") {
+    if !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", "murderReportsEnabled") {
       return;
     }
     let crime = state.latest;
@@ -160,7 +186,6 @@ public class NCPDyaWitnessReports extends ScriptableService {
 
   public func ReportHijack(gi: GameInstance, vehicleID: EntityID, player: wref<GameObject>, occupant: ref<NPCPuppet>, source: String) -> Void {
     if !EntityID.IsDefined(vehicleID) || !NCPDyaCrimeEvents.IsPlayer(player)
-      || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
       || !DVRCF.GetBool(gi, "NCPDya", "vehicleHijackReportsEnabled") || ArraySize(this.m_active) >= 24 {
       return;
     }
@@ -223,20 +248,44 @@ public class NCPDyaWitnessReports extends ScriptableService {
     callback.ticket = ticket;
     ArrayPush(this.m_active, ticket);
     ticket.timer = GameInstance.GetDelaySystem(GetGameInstance()).DelayCallback(callback, seconds, true);
-    let mappins = GameInstance.GetMappinSystem(GetGameInstance());
-    if IsDefined(mappins) {
+    this.RegisterPhonePin(ticket);
+  }
+
+  private func RegisterPhonePin(ticket: ref<NCPDyaWitnessTicket>) -> Void {
+    let gi = GetGameInstance();
+    let witness = ticket.witness;
+    let mappins = GameInstance.GetMappinSystem(gi);
+    if IsDefined(mappins) && IsDefined(witness) {
+      let visualData = new NCPDyaPhoneMappinData();
+      visualData.m_progressBarContext = EProgressBarContext.PhoneCall;
       let pin: MappinData;
-      pin.mappinType = t"Mappins.QuestDynamicMappinDefinition";
+      pin.mappinType = t"Mappins.DeviceMappinDefinition";
       pin.variant = gamedataMappinVariant.PhoneCallVariant;
+      pin.scriptData = visualData;
       pin.active = true;
       pin.visibleThroughWalls = false;
-      let headPosition: Vector4;
-      if AIActionHelper.GetTargetSlotPosition(witness, n"Head", headPosition) {
-        ticket.phonePin = mappins.RegisterMappinWithObject(pin, witness, n"Head", Vector3(0.0, 0.0, 0.30));
-      } else {
+      let slot = witness.GetPhoneCallIndicatorSlotName();
+      let slots = witness.GetUISlotComponent();
+      let transform: WorldTransform;
+      if IsDefined(slots) && slots.GetSlotTransform(slot, transform) {
+        ticket.phonePin = mappins.RegisterMappinWithObject(pin, witness, slot);
+      }
+      if ticket.phonePin.value == 0ul {
+        let headPosition: Vector4;
+        if AIActionHelper.GetTargetSlotPosition(witness, n"Head", headPosition) {
+          ticket.phonePin = mappins.RegisterMappinWithObject(pin, witness, n"Head", Vector3(0.0, 0.0, 0.30));
+        }
+      }
+      if ticket.phonePin.value == 0ul {
         let rootSlot: CName;
         ticket.phonePin = mappins.RegisterMappinWithObject(pin, witness, rootSlot, Vector3(0.0, 0.0, 1.95));
       }
+      if ticket.phonePin.value != 0ul {
+        mappins.SetMappinActive(ticket.phonePin, true);
+      }
+    }
+    if DVRCF.GetBool(gi, "NCPDya", "debugLog") {
+      FTLog("[NCPDya/Witness] phone pin registered=" + (ticket.phonePin.value != 0ul ? "true" : "false"));
     }
   }
 
@@ -306,8 +355,7 @@ public class NCPDyaWitnessReports extends ScriptableService {
     let player = GetPlayer(gi);
     this.Remove(i, false);
     let enabled = incident.vehicleHijack ? "vehicleHijackReportsEnabled" : "murderReportsEnabled";
-    if !eligible || !IsDefined(player) || DVRCF.GetBool(gi, "NCPDya", "legalizeCombatantAttacks")
-      || !DVRCF.GetBool(gi, "NCPDya", enabled) {
+    if !eligible || !IsDefined(player) || !DVRCF.GetBool(gi, "NCPDya", enabled) {
       return;
     }
     let prevention = player.GetPreventionSystem();
